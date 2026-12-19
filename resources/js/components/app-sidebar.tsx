@@ -5,7 +5,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Bell, ChartColumn, FilePlus, Files, FileText, LayoutTemplate, Moon, PanelRight, Plus, ScrollText, Search, Server, Settings, Star, Sun, Users } from 'lucide-react';
+import { Activity, Bell, ChartColumn, FilePlus, Files, FileText, LayoutTemplate, Moon, PanelRight, Plus, ScrollText, Search, Server, Settings, Star, Sun, Users } from 'lucide-react';
 import { useState } from 'react';
 
 interface SidebarData {
@@ -52,6 +52,8 @@ export function AppSidebar() {
               { title: 'إعدادات المكتب', url: route('admin.settings.edit'), icon: Settings },
               { title: 'النظام', url: route('admin.system.index'), icon: Server },
               { title: 'الإحصائيات', url: route('admin.dashboard'), icon: ChartColumn },
+              // Not an Inertia page, so it opens in its own tab.
+              { title: 'المونيتور', url: route('monitor.dashboard'), icon: Activity, newTab: true },
           ]
         : [
               { title: 'مستند جديد', url: route('documents.create'), icon: FilePlus },
@@ -122,10 +124,12 @@ export function AppSidebar() {
                 <nav>
                     {items.map((item) => {
                         const active = new URL(item.url, 'http://x').pathname === activeUrl;
+                        const NavLink = 'newTab' in item ? 'a' : Link;
                         return (
-                            <Link
+                            <NavLink
                                 key={item.title}
                                 href={item.url}
+                                target={'newTab' in item ? '_blank' : undefined}
                                 className={cn(
                                     'relative mr-2.5 flex h-11.5 items-center gap-3 rounded-r-full pr-4 text-[13px] font-bold transition-colors',
                                     active ? 'nav-tab-active bg-background text-foreground' : 'hover:bg-white/10',
@@ -133,7 +137,7 @@ export function AppSidebar() {
                             >
                                 <item.icon className={cn('size-4.5', active ? 'text-gold-ink' : 'text-gold')} />
                                 {item.title}
-                            </Link>
+                            </NavLink>
                         );
                     })}
                 </nav>

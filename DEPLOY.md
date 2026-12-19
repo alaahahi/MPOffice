@@ -5,6 +5,12 @@
 - Composer. لا يلزم Node على السيرفر: مجلد `public/build` محفوظ في Git
 - توجيه الدومين إلى مجلد `public` فقط، مع HTTPS
 
+## الاستضافة الحالية (cPanel)
+- PHP 8.4 للأوامر: `/opt/cpanel/ea-php84/root/usr/bin/php`
+- هذه النسخة بلا إضافة `sodium`، لذلك: `composer install --no-dev -o --ignore-platform-req=ext-sodium`
+- المراقبة (Monitor Hub) تعمل بدونها. لا تضبط `MONITOR_HUB_PUBLIC_KEY` قبل تفعيل `sodium`.
+- cron كل دقيقة: `php artisan schedule:run`
+
 ## قبل الرفع (على جهازك)
 بعد أي تعديل على الواجهة ابنِ ثم ارفع التعديلات مع `public/build`:
 ```
