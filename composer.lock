@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e17e4bc8f031a40be819ca7cb720c3d6",
+    "content-hash": "46bfc167e03c6332ff1258245cf142f0",
     "packages": [
         {
             "name": "brick/math",
@@ -2124,6 +2124,41 @@
             ],
             "time": "2026-11-28T14:18:10+00:00",
             "published-time": "2026-11-28T14:27:18+00:00"
+        },
+        {
+            "name": "monitorhub/agent",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/monitor",
+                "reference": "e6ed32b296070a82854803aa11dfd4d269527f27"
+            },
+            "require": {
+                "ext-sodium": "*",
+                "illuminate/support": "^9.0|^10.0|^11.0|^12.0|^13.0",
+                "php": "^8.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "MonitorHub\\Agent\\Providers\\MonitorServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "MonitorHub\\Agent\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Monitoring, health and licensing agent for Laravel apps that report to Monitor Hub",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "monolog/monolog",
