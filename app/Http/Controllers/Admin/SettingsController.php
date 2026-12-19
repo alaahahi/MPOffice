@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\OfficeSetting;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SettingsController extends Controller
+{
+    public function edit(): Response
+    {
+        return Inertia::render('admin/settings', [
+            'settings' => OfficeSetting::all_settings(),
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $fields = [
+            'office_name_ar', 'office_name_en',
+            'mp_name_ar', 'mp_name_en',
+            'mp_title_ar', 'mp_title_en',
+            'committee_ar', 'committee_en',
+            'phone', 'email', 'address',
+            'print_margin_top',
+        ];
+
+        // Check everything before saving anything.
+        $request->validate([
+            'email'            => 'nullable|email',
+            'print_margin_top' => 'nullable|integer|min:0|max:200',
+            'logo'             => 'nullable|image|max:2048',
+        ]);
+
+        foreach ($fields as $field) {
+            if ($request->has($field)) {
+                OfficeSetting::set($field, $request->input($field));
+            }
+        }
+
+        if ($request->hasFile('logo')) {
+            $old = OfficeSetting::get('logo_path');
+            if ($old) Storage::disk('public')->delete($old);
+            $path = $request->file('logo')->store('office', 'public');
+            OfficeSetting::set('logo_path', $path);
+        }
+
+        return back()->with('success', 'تم حفظ الإعدادات');
+    }
+
+    public function deleteCopyPreset(Request $request)
+    {
+        $request->validate(['line' => 'required|string']);
+        OfficeSetting::deleteCopyPreset($request->input('line'));
+        return response()->json(['ok' => true]);
+    }
+}

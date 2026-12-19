@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Document;
+use App\Models\DocumentTemplate;
+use App\Models\OfficeSetting;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DocumentController extends Controller
+{
+    private const TYPES = [
+        'كتاب_رسمي',
+        'طلب_مواطن',
+        'نموذج_شكوى',
+        'دعوة_اجتماع',
+        'كتاب_توصية',
+        'حضور_ومشاركة',
+    ];
+
+    public function index(Request $request): Response
+    {
+        $documents = auth()->user()
+            ->documents()
+            ->with('attachments:id,document_id,original_name,mime_type')
+            ->search($request->input('search'))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('documents/index', [
+            'documents' => $documents,
+            'search'    => (string) $request->input('search'),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        return Inertia::render('documents/create', [
+            'settings'      => OfficeSetting::all_settings(),
+            'copyPresets'   => OfficeSetting::getCopyPresets(),
+            'nextDocNumber' => Document::nextDocNumber(),
+            'templates'     => DocumentTemplate::orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'type'       => 'required|in:' . implode(',', self::TYPES),
+            'title'      => 'required|string|max:255',
+            'data'       => 'present|array', // empty is fine: a draft may have only its title
+            'status'     => 'required|in:draft,submitted',
+            'doc_number' => 'nullable|string|max:50',
+        ]);
+
+        $validated['doc_number'] = ($validated['doc_number'] ?? null) ?: Document::nextDocNumber();
+
+        $document = auth()->user()->documents()->create($validated);
+
+        // Auto-save copy presets
+        if (!empty($validated['data']['copies'])) {
+            $lines = array_map('trim', explode("\n", $validated['data']['copies']));
+            OfficeSetting::mergeCopyPresets(array_filter($lines));
+        }
+
+        return redirect()->route('documents.show', $document)
+            ->with('success', 'تم حفظ المستند بنجاح');
+    }
+
+    public function show(Document $document): Response
+    {
+        $this->authorize('view', $document);
+
+        return Inertia::render('documents/show', [
+            'document' => $document->load(['user:id,name', 'attachments']),
+            'settings' => OfficeSetting::all_settings(),
+        ]);
+    }
+
+    public function edit(Document $document): Response
+    {
+        $this->authorize('update', $document);
+
+        return Inertia::render('documents/edit', [
+            'document'    => $document->load('attachments'),
+            'settings'    => OfficeSetting::all_settings(),
+            'copyPresets' => OfficeSetting::getCopyPresets(),
+        ]);
+    }
+
+    public function update(Request $request, Document $document)
+    {
+        $this->authorize('update', $document);
+
+        $validated = $request->validate([
+            'title'      => 'required|string|max:255',
+            'data'       => 'present|array', // empty is fine: a draft may have only its title
+            'status'     => 'required|in:draft,submitted',
+            'doc_number' => 'nullable|string|max:50',
+        ]);
+
+        if (empty($validated['doc_number'])) {
+            unset($validated['doc_number']);
+        }
+
+        // Auto-save copy presets
+        if (!empty($validated['data']['copies'])) {
+            $lines = array_map('trim', explode("\n", $validated['data']['copies']));
+            OfficeSetting::mergeCopyPresets(array_filter($lines));
+        }
+
+        $document->update($validated);
+
+        return redirect()->route('documents.show', $document)
+            ->with('success', 'تم تحديث المستند');
+    }
+
+    public function destroy(Document $document)
+    {
+        $this->authorize('delete', $document);
+        $document->delete();
+
+        return redirect()->route('documents.index')
+            ->with('success', 'تم حذف المستند');
+    }
+
+    public function print(Document $document): Response
+    {
+        $this->authorize('view', $document);
+
+        return Inertia::render('documents/print', [
+            'document'       => $document,
+            'settings'       => OfficeSetting::all_settings(),
+            'printMarginTop' => (int) OfficeSetting::get('print_margin_top', '55'),
+        ]);
+    }
+}

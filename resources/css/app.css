@@ -1,0 +1,206 @@
+@import 'tailwindcss';
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap');
+
+@plugin 'tailwindcss-animate';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans: 'Urbanist', 'Alexandria', 'Segoe UI Arabic', ui-sans-serif, system-ui, sans-serif;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-gold: var(--gold);
+    --color-gold-soft: var(--gold-soft);
+    --color-gold-ink: var(--gold-ink);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-sidebar-shade: var(--sidebar-shade);
+}
+
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+:root {
+    --background: #e1e8e5;
+    --foreground: #21362e;
+    --card: #fbfcfb;
+    --card-foreground: #21362e;
+    --popover: #fbfcfb;
+    --popover-foreground: #21362e;
+    --primary: #405b53;
+    --primary-foreground: #f4f1e6;
+    --secondary: #e9edec;
+    --secondary-foreground: #21362e;
+    --muted: #e9edec;
+    --muted-foreground: #5f706a;
+    --accent: #e9edec;
+    --accent-foreground: #21362e;
+    --destructive: hsl(0, 70%, 48%);
+    --destructive-foreground: hsl(0, 0%, 98%);
+    --border: #dbe2df;
+    --input: #bfccc7;
+    --ring: #d5a42c;
+    --radius: 0.9rem;
+    --gold: #d5a42c;
+    --gold-soft: #f5edd6;
+    --gold-ink: #8d6d1f;
+    --brand: #405b53;
+    --brand-foreground: #f4f1e6;
+
+    --sidebar-background: #405b53;
+    --sidebar-shade: #3a534b;
+    --sidebar-foreground: #f4f1e6;
+    --sidebar-primary: #d5a42c;
+    --sidebar-primary-foreground: #20302b;
+    --sidebar-accent: #4b665e;
+    --sidebar-accent-foreground: #f4f1e6;
+    --sidebar-border: #4b665e;
+    --sidebar-ring: #d5a42c;
+}
+
+.dark {
+    --background: #0f1412;
+    --foreground: #ebefee;
+    --card: #18201d;
+    --card-foreground: #ebefee;
+    --popover: #18201d;
+    --popover-foreground: #ebefee;
+    --primary: #d5a42c;
+    --primary-foreground: #20302b;
+    --secondary: #222c29;
+    --secondary-foreground: #ebefee;
+    --muted: #222c29;
+    --muted-foreground: #95a5a0;
+    --accent: #26322e;
+    --accent-foreground: #ebefee;
+    --destructive: hsl(0, 75%, 62%);
+    --destructive-foreground: hsl(0, 0%, 98%);
+    --border: #27332f;
+    --input: #2c3935;
+    --ring: #d5a42c;
+    --gold: #d5a42c;
+    --gold-soft: #2e2a1a;
+    --gold-ink: #d5a42c;
+    --brand: #23312d;
+    --brand-foreground: #f4f1e6;
+
+    --sidebar-background: #1c2825;
+    --sidebar-shade: #18221f;
+    --sidebar-foreground: #f4f1e6;
+    --sidebar-primary: #d5a42c;
+    --sidebar-primary-foreground: #20302b;
+    --sidebar-accent: #2a3935;
+    --sidebar-accent-foreground: #f4f1e6;
+    --sidebar-border: #2a3935;
+    --sidebar-ring: #d5a42c;
+}
+
+/* The printed letter keeps its own navy palette in every theme. */
+.official-doc {
+    --color-primary: hsl(220, 60%, 20%);
+    --color-foreground: hsl(220, 20%, 10%);
+    --color-muted: hsl(220, 10%, 94%);
+    --color-muted-foreground: hsl(220, 10%, 45%);
+    --color-border: hsl(220, 15%, 88%);
+    --default-font-family: 'Cairo', sans-serif;
+    font-family: 'Cairo', 'Segoe UI Arabic', sans-serif;
+}
+
+/* Active sidebar tab flows into the page with two inverted corners. */
+.nav-tab-active::before,
+.nav-tab-active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+
+.nav-tab-active::before {
+    bottom: 100%;
+    background: radial-gradient(circle at 100% 0, transparent 17.5px, var(--background) 18px);
+}
+
+.nav-tab-active::after {
+    top: 100%;
+    background: radial-gradient(circle at 100% 100%, transparent 17.5px, var(--background) 18px);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    html {
+        direction: rtl;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        font-family: 'Urbanist', 'Alexandria', 'Segoe UI Arabic', system-ui, sans-serif;
+    }
+}
+
+/* Print styles */
+@media print {
+    @page {
+        size: A4;
+        margin: 0;
+    }
+
+    body {
+        background: white !important;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+}
+
+.print-only {
+    display: none;
+}
