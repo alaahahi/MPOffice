@@ -46,7 +46,9 @@ class DocumentAttachmentController extends Controller
 
     public function show(DocumentAttachment $attachment): StreamedResponse
     {
-        $this->authorize('view', $attachment->document);
+        $document = $attachment->document()->withTrashed()->firstOrFail();
+        $this->authorize('view', $document);
+        abort_if($document->trashed() && ! auth()->user()->isAdmin(), 404);
 
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 

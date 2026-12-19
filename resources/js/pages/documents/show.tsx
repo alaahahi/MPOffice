@@ -38,19 +38,27 @@ export default function DocumentShow({ document: doc, settings }: { document: Do
                             </div>
                         </div>
                     </div>
-                    <div className="flex gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                            <Link href={route('documents.edit', doc.id)}>
-                                <Pencil className="size-3.5 me-1.5" /> تعديل
-                            </Link>
-                        </Button>
-                        <Button size="sm" asChild>
-                            <a href={route('documents.print', doc.id)} target="_blank">
-                                <Printer className="size-3.5 me-1.5" /> طباعة
-                            </a>
-                        </Button>
-                    </div>
+                    {!doc.deleted_at && (
+                        <div className="flex gap-2">
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={route('documents.edit', doc.id)}>
+                                    <Pencil className="size-3.5 me-1.5" /> تعديل
+                                </Link>
+                            </Button>
+                            <Button size="sm" asChild>
+                                <a href={route('documents.print', doc.id)} target="_blank">
+                                    <Printer className="size-3.5 me-1.5" /> طباعة
+                                </a>
+                            </Button>
+                        </div>
+                    )}
                 </div>
+
+                {doc.deleted_at && (
+                    <div role="alert" className="border-destructive/40 bg-destructive/10 mb-5 rounded-xl border px-4 py-3 text-sm font-semibold">
+                        هذا المستند محذوف، وهو معروض للاطلاع فقط.
+                    </div>
+                )}
 
                 {/* Internal admin fields — if any */}
                 {(doc.data?.internal_name || doc.data?.internal_phone || doc.data?.internal_note) && (
@@ -89,6 +97,7 @@ export default function DocumentShow({ document: doc, settings }: { document: Do
                     <AttachmentManager
                         documentId={doc.id}
                         attachments={doc.attachments ?? []}
+                        readOnly={!!doc.deleted_at}
                     />
                 </div>
             </div>

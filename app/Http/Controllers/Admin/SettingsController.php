@@ -26,14 +26,16 @@ class SettingsController extends Controller
             'mp_title_ar', 'mp_title_en',
             'committee_ar', 'committee_en',
             'phone', 'email', 'address',
-            'print_margin_top',
+            'print_margin_top', 'preprinted_paper',
         ];
 
         // Check everything before saving anything.
         $request->validate([
             'email'            => 'nullable|email',
             'print_margin_top' => 'nullable|integer|min:0|max:200',
+            'preprinted_paper' => 'nullable|boolean',
             'logo'             => 'nullable|image|max:2048',
+            'signature'        => 'nullable|image|mimes:png|max:2048',
         ]);
 
         foreach ($fields as $field) {
@@ -47,6 +49,13 @@ class SettingsController extends Controller
             if ($old) Storage::disk('public')->delete($old);
             $path = $request->file('logo')->store('office', 'public');
             OfficeSetting::set('logo_path', $path);
+        }
+
+        $signature = $request->file('signature');
+        if ($signature || $request->boolean('remove_signature')) {
+            $old = OfficeSetting::get('signature_path');
+            if ($old) Storage::disk('public')->delete($old);
+            OfficeSetting::set('signature_path', $signature?->store('office', 'public'));
         }
 
         return back()->with('success', 'تم حفظ الإعدادات');

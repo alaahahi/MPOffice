@@ -164,7 +164,7 @@ function SearchCard({ users }: { users: Props['users'] }) {
                         className={input}
                         value={filters.search}
                         onChange={(e) => set('search', e.target.value)}
-                        placeholder="الاسم أو رقم المستند"
+                        placeholder="الاسم أو العدد"
                     />
                 </label>
                 <label className={cn(field, 'rounded-r-md pr-6')}>
@@ -283,7 +283,7 @@ function LatestCard({ latest, settings }: { latest: Props['latest']; settings: O
                         <dl className="grid grid-cols-3 gap-3 border-t border-dashed border-white/25 pt-4 md:grid-cols-6">
                             {[
                                 ['التاريخ', date(latest.created_at, { day: 'numeric', month: 'short' })],
-                                ['الرقم', latest.doc_number || '—'],
+                                ['العدد', latest.doc_number || '—'],
                                 ['النوع', latest.type_label],
                                 ['الساعة', new Date(latest.created_at).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })],
                                 ['المرفقات', latest.attachments_count],

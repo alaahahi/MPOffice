@@ -74,6 +74,7 @@ export interface Document {
     doc_number: string;
     data: Record<string, string>;
     status: 'draft' | 'submitted';
+    deleted_at?: string | null;
     created_at: string;
     updated_at: string;
     user?: User;
@@ -102,7 +103,10 @@ export interface OfficeSetting {
     email: string;
     address: string;
     print_margin_top: string;
+    /** '1' when the paper already carries the letterhead, so it is never printed. */
+    preprinted_paper?: string;
     logo_path?: string;
+    signature_path?: string;
     copy_presets?: string;
 }
 

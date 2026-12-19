@@ -109,7 +109,9 @@ export default function DocumentForm({ type, data, errors, onChange, copyPresets
             <Field label="المرسَل إليه (المقام)" name="to_title" value={f('to_title')} error={e('to_title')} onChange={set('to_title')} placeholder="الأستاذ / الدكتور / السيد" />
             <Field label="اسم المستلم" name="to_name" value={f('to_name')} error={e('to_name')} onChange={set('to_name')} placeholder="اسم الشخص أو الجهة المُرسَل إليها" />
             <Field label="الموضوع" name="subject" value={f('subject')} error={e('subject')} onChange={set('subject')} placeholder="موضوع الكتاب" />
+            <Field label="التحية (اختياري)" name="greeting" value={f('greeting')} error={e('greeting')} onChange={set('greeting')} placeholder="بدون تحية" />
             <Field label="نص الرسالة" name="body" value={f('body')} error={e('body')} onChange={set('body')} multiline rows={6} placeholder="اكتب نص الرسالة هنا..." />
+            <Field label="الختام (اختياري)" name="closing" value={f('closing')} error={e('closing')} onChange={set('closing')} placeholder="بدون ختام" />
             <CopiesField value={f('copies')} error={e('copies')} onChange={set('copies')} presets={copyPresets} />
         </>
     );

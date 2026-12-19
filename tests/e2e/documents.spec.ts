@@ -175,3 +175,167 @@ test.describe('Documents — Internal fields', () => {
         await expect(page.getByText('يراجع يوم الأحد')).toHaveCount(0);
     });
 });
+
+test.describe('Documents — Letter layout', () => {
+    test('number above date on the left, centred addressee and subject, the MP on the left', async ({ page }) => {
+        await page.addInitScript(() => (window.print = () => {}));
+        await startDraft(page, 'كتاب لفحص التنسيق');
+        await page.locator('#doc-number').fill('ب/601');
+        await page.getByPlaceholder('الأستاذ / الدكتور / السيد').fill('السيد وزير الصحة');
+        await page.getByPlaceholder('موضوع الكتاب').fill('طلب معلومات');
+        await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
+        await page.waitForURL(/\/documents\/\d+$/);
+        const show = new URL(page.url()).pathname;
+
+        await page.goto(`${show}/print`);
+        const sheet = (await page.locator('.official-doc').boundingBox())!;
+        const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+        const middle = sheet.x + sheet.width / 2;
+
+        const number = await box('doc-number');
+        const date = await box('doc-date');
+        await expect(page.getByTestId('doc-number')).toContainText('العدد: ب/601');
+        expect(number.y + number.height).toBeLessThanOrEqual(date.y + 1);
+        expect(number.x + number.width).toBeLessThan(middle);
+
+        await expect(page.getByTestId('doc-to')).toHaveCSS('text-align', 'center');
+        await expect(page.getByTestId('doc-subject')).toHaveCSS('text-align', 'center');
+
+        const signature = await box('doc-signature');
+        expect(signature.x + signature.width).toBeLessThan(middle);
+    });
+
+    test('a PNG uploaded in the settings stands in for the typed name', async ({ page }) => {
+        const png = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+            'base64',
+        );
+        const save = async () => {
+            await page.getByRole('button', { name: 'حفظ الإعدادات' }).first().click();
+            await expect(page.getByText('تم الحفظ بنجاح').first()).toBeVisible();
+        };
+
+        await page.goto('/admin/settings');
+        await page.locator('#signature').setInputFiles({ name: 'name.png', mimeType: 'image/png', buffer: png });
+        await save();
+        await page.goto('/documents/create');
+        await pickLetter(page);
+        const image = page.getByTestId('doc-signature').locator('img');
+        // The test server keeps uploads outside public/storage, so only the address is checked here.
+        await expect(image).toHaveAttribute('src', /^\/storage\/office\/.+\.png$/);
+
+        await page.goto('/admin/settings');
+        await page.getByRole('button', { name: 'إزالة الصورة' }).click();
+        await save();
+        await page.goto('/documents/create');
+        await pickLetter(page);
+        await expect(page.getByTestId('doc-signature')).not.toBeEmpty();
+        await expect(image).toHaveCount(0);
+    });
+});
+
+test.describe('Documents — Number, date and templates', () => {
+    test('both are filled in, can be cleared to write by hand, and the next number moves on', async ({ page }) => {
+        await startDraft(page, 'كتاب بدون عدد');
+        const number = page.locator('#doc-number');
+        const date = page.locator('#doc-date');
+        const offered = await number.inputValue();
+        expect(offered).toMatch(/^\d{4}\/\d{3}$/);
+        await expect(date).toHaveValue(/^\d{4}\/\d{2}\/\d{2}$/);
+
+        await number.fill('');
+        await date.fill('');
+        await expect(page.getByTestId('doc-number')).toHaveText(/^العدد:\s*$/);
+        await expect(page.getByTestId('doc-date')).toHaveText(/^التاريخ:\s*$/);
+        await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
+        await page.waitForURL(/\/documents\/\d+$/);
+        await expect(page.getByTestId('doc-number')).toHaveText(/^العدد:\s*$/);
+        await expect(page.getByTestId('doc-date')).toHaveText(/^التاريخ:\s*$/);
+
+        await page.goto('/documents/create');
+        await pickLetter(page);
+        expect(Number((await number.inputValue()).split('/')[1])).toBe(Number(offered.split('/')[1]) + 1);
+    });
+
+    test('a letter can be saved as a template and started from again', async ({ page }) => {
+        await page.goto('/documents/create');
+        await pickLetter(page);
+        await page.getByPlaceholder('موضوع الكتاب').fill('شكر وتقدير للكليشة');
+        await page.getByPlaceholder('اكتب نص الرسالة هنا...').fill('نشكر جهودكم المبذولة');
+        await page.getByRole('button', { name: 'حفظ كقالب' }).click();
+        await expect(page.getByLabel('اسم القالب')).toHaveValue('شكر وتقدير للكليشة');
+        await page.getByRole('button', { name: 'حفظ القالب' }).click();
+        await expect(page.getByLabel('اسم القالب')).toBeHidden();
+        // What was being written is still there.
+        await expect(page.getByPlaceholder('موضوع الكتاب')).toHaveValue('شكر وتقدير للكليشة');
+
+        await page.getByRole('button', { name: 'تفريغ', exact: true }).click();
+        await page.goto('/documents/create');
+        await page.getByRole('button', { name: /شكر وتقدير للكليشة/ }).click();
+        await expect(page.getByPlaceholder('موضوع الكتاب')).toHaveValue('شكر وتقدير للكليشة');
+        await expect(page.getByPlaceholder('اكتب نص الرسالة هنا...')).toHaveValue('نشكر جهودكم المبذولة');
+    });
+});
+
+test.describe('Documents — Log', () => {
+    test('a deleted document still opens from the log, to look at only', async ({ page }) => {
+        const title = 'كتاب محذوف من السجل';
+        await startDraft(page, title);
+        await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
+        await page.waitForURL(/\/documents\/\d+$/);
+        const id = page.url().split('/').pop();
+
+        await page.goto('/admin/documents');
+        page.once('dialog', (dialog) => dialog.accept());
+        await page.locator('tr', { hasText: title }).locator('button.text-destructive').click();
+        await expect(page.locator('tr', { hasText: title })).toHaveCount(0);
+
+        await page.goto('/admin/logs');
+        await page.locator(`a[href$="/documents/${id}"]`).first().click();
+        await expect(page.getByRole('alert')).toContainText('محذوف');
+        await expect(page.getByRole('heading', { name: title })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'تعديل' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'إضافة ملف' })).toHaveCount(0);
+    });
+});
+
+test.describe('Documents — Pre-printed paper', () => {
+    async function setPreprinted(page: Page, on: boolean) {
+        await page.goto('/admin/settings');
+        await page.getByLabel('ورقنا مروّس جاهز').setChecked(on);
+        await page.getByRole('button', { name: 'حفظ الإعدادات' }).first().click();
+        await expect(page.getByRole('status')).toBeVisible();
+    }
+
+    test('only the letter is printed, with an editable greeting and ending and the copies at the foot', async ({ page }) => {
+        await setPreprinted(page, true);
+        await startDraft(page, 'كتاب على ورق مروّس');
+        await page.getByPlaceholder('موضوع الكتاب').fill('تسهيل مهمة');
+        await page.getByPlaceholder('اكتب نص الرسالة هنا...').fill('نرجو تفضلكم بالموافقة');
+        await page.locator('#copies').fill('مكتب شؤون المواطنين / للحفظ');
+
+        await expect(page.getByTestId('doc-greeting')).toHaveText('تحية طيبة وبعد...');
+        await expect(page.getByTestId('doc-closing')).toHaveText('مع فائق الاحترام والتقدير');
+        await page.getByLabel('التحية (اختياري)').fill('');
+        await expect(page.getByTestId('doc-greeting')).toHaveCount(0);
+        await page.getByLabel('الختام (اختياري)').fill('مع التقدير');
+        await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
+        await page.waitForURL(/\/documents\/\d+$/);
+
+        await page.goto(`${page.url()}/print`);
+        await expect(page.getByTestId('doc-closing')).toHaveText('مع التقدير');
+        await expect(page.getByTestId('doc-greeting')).toHaveCount(0);
+        await expect(page.getByText('إظهار الهيدر')).toHaveCount(0);
+        await expect(page.getByText('الختم', { exact: true })).toHaveCount(0);
+
+        const copies = (await page.getByTestId('doc-copies').boundingBox())!;
+        const signature = (await page.getByTestId('doc-signature').boundingBox())!;
+        expect(copies.y).toBeGreaterThan(signature.y + signature.height);
+        expect(copies.y).toBeGreaterThan(850);
+
+        const pdf = await page.pdf({ preferCSSPageSize: true });
+        expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+
+        await setPreprinted(page, false);
+    });
+});

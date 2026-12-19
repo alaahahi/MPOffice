@@ -26,7 +26,7 @@ function Section({
 }
 
 export default function AdminSettings({ settings }: { settings: OfficeSetting }) {
-    const { data, setData, post, errors, processing, recentlySuccessful } = useForm<Record<string, string | File | null>>({ ...settings, logo: null });
+    const { data, setData, post, errors, processing, recentlySuccessful } = useForm<Record<string, string | File | null>>({ ...settings, logo: null, signature: null, remove_signature: '' });
     const logoRef = useRef<HTMLInputElement>(null);
     const [logoPreview, setLogoPreview] = useState<string | null>(settings.logo_path ? `/storage/${settings.logo_path}` : null);
 
@@ -35,6 +35,24 @@ export default function AdminSettings({ settings }: { settings: OfficeSetting })
         if (!file) return;
         setData('logo', file);
         setLogoPreview(URL.createObjectURL(file));
+    }
+
+    const signatureRef = useRef<HTMLInputElement>(null);
+    const [signaturePreview, setSignaturePreview] = useState<string | null>(
+        settings.signature_path ? `/storage/${settings.signature_path}` : null,
+    );
+
+    function handleSignatureChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setData((current) => ({ ...current, signature: file, remove_signature: '' }));
+        setSignaturePreview(URL.createObjectURL(file));
+    }
+
+    function removeSignature() {
+        setData((current) => ({ ...current, signature: null, remove_signature: '1' }));
+        setSignaturePreview(null);
+        if (signatureRef.current) signatureRef.current.value = '';
     }
 
     function submit(e: React.FormEvent) {
@@ -128,6 +146,33 @@ export default function AdminSettings({ settings }: { settings: OfficeSetting })
                             {field({ label: 'اللجنة بالعربية', name: 'committee_ar' })}
                             {field({ label: 'Committee in English', name: 'committee_en' })}
                         </div>
+
+                        <div className="mt-6 flex items-center gap-6 border-t pt-5">
+                            <div className="h-24 w-48 rounded-xl border-2 border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden bg-white shrink-0">
+                                {signaturePreview ? (
+                                    <img src={signaturePreview} alt="صورة اسم النائب" className="w-full h-full object-contain p-1" />
+                                ) : (
+                                    <span className="text-xs text-muted-foreground text-center px-2">يظهر الاسم كتابةً</span>
+                                )}
+                            </div>
+                            <div className="space-y-2">
+                                <input id="signature" ref={signatureRef} type="file" accept="image/png" className="hidden" onChange={handleSignatureChange} />
+                                <div className="flex flex-wrap gap-2">
+                                    <Button type="button" variant="outline" size="sm" onClick={() => signatureRef.current?.click()}>
+                                        <ImageIcon className="size-4 me-2" /> رفع صورة PNG
+                                    </Button>
+                                    {signaturePreview && (
+                                        <Button type="button" variant="ghost" size="sm" onClick={removeSignature}>
+                                            إزالة الصورة
+                                        </Button>
+                                    )}
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    اختياري: توقيع أو اسم النائب كصورة PNG، تظهر أسفل يسار الكتاب بدل الاسم المكتوب
+                                </p>
+                                {errors.signature && <p className="text-destructive text-xs">{errors.signature}</p>}
+                            </div>
+                        </div>
                     </Section>
 
                     {/* Contact */}
@@ -144,6 +189,20 @@ export default function AdminSettings({ settings }: { settings: OfficeSetting })
                         <div className="max-w-xs">
                             {field({ label: 'المسافة من الأعلى (mm)', name: 'print_margin_top', type: 'number', placeholder: '55', hint: 'المسافة من أعلى الصفحة عند الطباعة على ورق الترويسة الجاهزة' })}
                         </div>
+                        <label className="mt-5 flex cursor-pointer items-start gap-3">
+                            <input
+                                type="checkbox"
+                                className="mt-1 size-4"
+                                checked={data.preprinted_paper === '1'}
+                                onChange={(e) => setData('preprinted_paper', e.target.checked ? '1' : '0')}
+                            />
+                            <span>
+                                <span className="block text-sm font-semibold">ورقنا مروّس جاهز، لا تطبع الترويسة</span>
+                                <span className="text-muted-foreground block text-xs">
+                                    تختفي الترويسة والتذييل ودائرة الختم من كل الكتب، لأنها موجودة على الورق
+                                </span>
+                            </span>
+                        </label>
                     </Section>
 
                     <div className="flex items-center gap-3 pt-2">

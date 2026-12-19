@@ -63,7 +63,7 @@ class SystemController extends Controller
 
     public function logs(): Response
     {
-        $logs = DocumentLog::with(['document:id,title,type,doc_number', 'user:id,name'])
+        $logs = DocumentLog::with(['document:id,title,type,doc_number,deleted_at', 'user:id,name'])
             ->latest('created_at')
             ->limit(200)
             ->get()
@@ -79,6 +79,7 @@ class SystemController extends Controller
                     'title'      => $log->document->title,
                     'type'       => $log->document->type,
                     'doc_number' => $log->document->doc_number,
+                    'deleted'    => $log->document->trashed(),
                 ] : null,
                 'user'         => $log->user ? ['id' => $log->user->id, 'name' => $log->user->name] : null,
             ]);

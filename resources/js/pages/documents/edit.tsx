@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import DocumentForm from '@/components/document-form';
 import DocumentPreview from '@/components/document-preview';
+import SaveAsTemplate from '@/components/save-as-template';
+import { DEFAULT_GREETING, letterDate } from '@/lib/utils';
 import AttachmentManager from '@/components/attachment-manager';
 import { Save, Eye, Lock } from 'lucide-react';
 
@@ -18,7 +20,13 @@ export default function DocumentEdit({ document: doc, settings, copyPresets = []
         title: doc.title,
         doc_number: doc.doc_number || '',
         status: doc.status,
-        data: doc.data || {},
+        // Documents saved before dates were stored show the day they were made.
+        data: {
+            ...doc.data,
+            date: doc.data && 'date' in doc.data ? (doc.data.date ?? '') : letterDate(new Date(doc.created_at)),
+            greeting: doc.data && 'greeting' in doc.data ? (doc.data.greeting ?? '') : DEFAULT_GREETING,
+            closing: doc.data?.closing ?? '',
+        } as Record<string, string>,
     });
 
     function updateField(key: string, value: string) {
@@ -58,16 +66,20 @@ export default function DocumentEdit({ document: doc, settings, copyPresets = []
                                 {errors.title && <p className="text-destructive text-xs">{errors.title}</p>}
                             </div>
                             <div className="space-y-1.5">
-                                <Label>رقم المستند</Label>
+                                <Label htmlFor="doc-number">العدد</Label>
                                 <Input
+                                    id="doc-number"
+                                    placeholder="يُكتب باليد"
                                     value={data.doc_number}
                                     onChange={e => setData('doc_number', e.target.value)}
                                     className="font-mono"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>التاريخ</Label>
+                                <Label htmlFor="doc-date">التاريخ</Label>
                                 <Input
+                                    id="doc-date"
+                                    placeholder="يُكتب باليد"
                                     value={data.data?.date ?? ''}
                                     onChange={e => updateField('date', e.target.value)}
                                 />
@@ -83,6 +95,10 @@ export default function DocumentEdit({ document: doc, settings, copyPresets = []
                                 copyPresets={copyPresets}
                             />
                         </div>
+
+                        {(doc.type === 'كتاب_رسمي' || doc.type === 'كتاب_توصية') && (
+                            <SaveAsTemplate data={data.data} suggestedName={data.data.subject || data.title} />
+                        )}
 
                         {/* Internal admin fields */}
                         <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-3">

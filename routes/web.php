@@ -14,7 +14,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', fn () => redirect()->route('documents.create'))->name('dashboard');
 
     // Documents (user-scoped)
-    Route::resource('documents', DocumentController::class);
+    // A deleted document can still be opened from the log (read only, see the controller).
+    Route::resource('documents', DocumentController::class)->withTrashed(['show']);
     Route::get('documents/{document}/print', [DocumentController::class, 'print'])
         ->name('documents.print');
 

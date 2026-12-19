@@ -56,7 +56,15 @@ class DocumentController extends Controller
             'doc_number' => 'nullable|string|max:50',
         ]);
 
-        $validated['doc_number'] = ($validated['doc_number'] ?? null) ?: Document::nextDocNumber();
+        // Automatic unless the number was typed or cleared by the writer. A cleared one stays blank
+        // on the paper, but still uses up its place so the next document gets a new number.
+        $automatic = $request->boolean('auto_number') || ! $request->has('doc_number');
+        if ($automatic) {
+            $validated['doc_number'] = Document::takeDocNumber();
+        } elseif (blank($validated['doc_number'] ?? null)) {
+            Document::takeDocNumber();
+            $validated['doc_number'] = null;
+        }
 
         $document = auth()->user()->documents()->create($validated);
 
@@ -73,6 +81,7 @@ class DocumentController extends Controller
     public function show(Document $document): Response
     {
         $this->authorize('view', $document);
+        abort_if($document->trashed() && ! auth()->user()->isAdmin(), 404);
 
         return Inertia::render('documents/show', [
             'document' => $document->load(['user:id,name', 'attachments']),
@@ -102,8 +111,10 @@ class DocumentController extends Controller
             'doc_number' => 'nullable|string|max:50',
         ]);
 
-        if (empty($validated['doc_number'])) {
-            unset($validated['doc_number']);
+        // Clearing the number leaves it blank and the old one is not handed out again. Typing a
+        // different one is a correction, so a mistyped number does not push the count forward.
+        if (blank($validated['doc_number'] ?? null)) {
+            Document::keepNumberUsed($document->doc_number);
         }
 
         // Auto-save copy presets

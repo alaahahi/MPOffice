@@ -31,7 +31,7 @@ export default function SearchBox({ initial = '', onSearch }: { initial?: string
                 type="search"
                 aria-label="بحث"
                 className="bg-card h-10 w-full rounded-full border ps-4 pe-10 text-sm"
-                placeholder="بحث بالعنوان أو الرقم أو الاسم أو الملاحظة..."
+                placeholder="بحث بالعنوان أو العدد أو الاسم أو الملاحظة..."
                 value={value}
                 onChange={(e) => change(e.target.value)}
             />

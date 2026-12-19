@@ -16,9 +16,16 @@ export default function DocumentPrint({
     const [showHeader, setShowHeader] = useState(false);
 
     useEffect(() => {
-        // Auto-print on load
-        const timer = setTimeout(() => window.print(), 400);
-        return () => clearTimeout(timer);
+        // Auto-print on load, once the logo and signature images are there.
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            await Promise.all(Array.from(document.images, (image) => image.decode().catch(() => {})));
+            if (!cancelled) window.print();
+        }, 400);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
     }, []);
 
     return (
@@ -39,6 +46,7 @@ export default function DocumentPrint({
                         max={200}
                     />
                 </div>
+                {settings.preprinted_paper !== '1' && (
                 <label className="flex items-center gap-2 cursor-pointer select-none text-muted-foreground">
                     <input
                         type="checkbox"
@@ -52,6 +60,7 @@ export default function DocumentPrint({
                     />
                     إظهار الهيدر
                 </label>
+                )}
                 <button
                     onClick={() => window.print()}
                     className="bg-primary text-primary-foreground px-4 py-1.5 rounded-lg font-medium"
@@ -76,6 +85,7 @@ export default function DocumentPrint({
                     settings={settings}
                     marginTop={margin}
                     showHeader={showHeader}
+                    fullPage
                 />
             </div>
         </>

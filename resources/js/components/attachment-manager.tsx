@@ -9,6 +9,8 @@ import { type DocumentAttachment } from '@/types';
 interface Props {
     documentId: number;
     attachments: DocumentAttachment[];
+    /** Look only: no adding or removing. */
+    readOnly?: boolean;
 }
 
 function formatSize(bytes: number): string {
@@ -22,7 +24,7 @@ function AttachmentIcon({ mimeType }: { mimeType: string }) {
     return <FileText className="size-5 text-red-500" />;
 }
 
-export default function AttachmentManager({ documentId, attachments }: Props) {
+export default function AttachmentManager({ documentId, attachments, readOnly = false }: Props) {
     const [preview, setPreview] = useState<DocumentAttachment | null>(null);
     const [uploading, setUploading] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
@@ -63,27 +65,31 @@ export default function AttachmentManager({ documentId, attachments }: Props) {
                         </span>
                     )}
                 </h3>
-                <div>
-                    <input
-                        ref={fileRef}
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png,.gif,.webp"
-                        className="hidden"
-                        onChange={upload}
-                    />
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={uploading}
-                        onClick={() => fileRef.current?.click()}
-                    >
-                        <Upload className="size-3.5 me-1.5" />
-                        {uploading ? 'جاري الرفع...' : 'إضافة ملف'}
-                    </Button>
-                </div>
+                {!readOnly && (
+                    <div>
+                        <input
+                            ref={fileRef}
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png,.gif,.webp"
+                            className="hidden"
+                            onChange={upload}
+                        />
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={uploading}
+                            onClick={() => fileRef.current?.click()}
+                        >
+                            <Upload className="size-3.5 me-1.5" />
+                            {uploading ? 'جاري الرفع...' : 'إضافة ملف'}
+                        </Button>
+                    </div>
+                )}
             </div>
 
-            {attachments.length === 0 ? (
+            {attachments.length === 0 && readOnly ? (
+                <p className="text-muted-foreground py-2 text-center text-sm">لا توجد مرفقات</p>
+            ) : attachments.length === 0 ? (
                 <div
                     className="text-center py-6 text-muted-foreground text-sm border-2 border-dashed rounded-xl cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-colors"
                     onClick={() => fileRef.current?.click()}
@@ -107,14 +113,16 @@ export default function AttachmentManager({ documentId, attachments }: Props) {
                             <Button size="icon" variant="ghost" className="size-8" onClick={() => setPreview(att)}>
                                 <Eye className="size-4" />
                             </Button>
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                className="size-8 text-destructive hover:text-destructive"
-                                onClick={() => remove(att.id)}
-                            >
-                                <Trash2 className="size-4" />
-                            </Button>
+                            {!readOnly && (
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8 text-destructive hover:text-destructive"
+                                    onClick={() => remove(att.id)}
+                                >
+                                    <Trash2 className="size-4" />
+                                </Button>
+                            )}
                         </div>
                     ))}
                 </div>

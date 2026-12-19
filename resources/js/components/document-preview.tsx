@@ -1,4 +1,5 @@
 import { fillTemplate } from '@/lib/template';
+import { cn, DEFAULT_GREETING } from '@/lib/utils';
 import { type Document, type OfficeSetting } from '@/types';
 
 interface Props {
@@ -6,6 +7,8 @@ interface Props {
     settings: OfficeSetting;
     marginTop?: number;
     showHeader?: boolean;
+    /** Printing: fill the sheet, so the copies list sits at its foot. */
+    fullPage?: boolean;
 }
 
 function HeaderLine({ settings }: { settings: OfficeSetting }) {
@@ -47,15 +50,20 @@ function HeaderLine({ settings }: { settings: OfficeSetting }) {
 }
 
 function DocMeta({ doc }: { doc: Document }) {
+    // A stored but empty date means "leave it blank"; documents without one show the day they were made.
+    const date = doc.data && 'date' in doc.data ? doc.data.date : new Date(doc.created_at).toLocaleDateString('ar-IQ');
+
     return (
-        <div className="flex justify-between items-center mb-4 text-sm">
+        // Left side of the page, the number above the date.
+        <div className="mb-4 flex justify-end text-sm">
             <div className="text-right">
-                {doc.doc_number && (
-                    <span>الرقم: <strong>{doc.doc_number}</strong></span>
-                )}
-            </div>
-            <div className="text-left text-muted-foreground">
-                {doc.data?.date || new Date(doc.created_at).toLocaleDateString('ar-IQ')}
+                {/* A blank value keeps its space, so it can be written by hand. */}
+                <div data-testid="doc-number">
+                    العدد: <strong className="inline-block min-w-32">{doc.doc_number}</strong>
+                </div>
+                <div data-testid="doc-date">
+                    التاريخ: <span className="inline-block min-w-32">{date}</span>
+                </div>
             </div>
         </div>
     );
@@ -72,30 +80,31 @@ function Footer({ settings }: { settings: OfficeSetting }) {
     );
 }
 
-export default function DocumentPreview({ document: doc, settings, marginTop, showHeader = true }: Props) {
+export default function DocumentPreview({ document: doc, settings, marginTop, showHeader = true, fullPage = false }: Props) {
     const d = doc.data?.template_id ? fillTemplate(doc.data) : doc.data || {};
+    const preprinted = settings.preprinted_paper === '1';
+    const letterhead = showHeader && !preprinted;
+    const isLetter = doc.type === 'كتاب_رسمي' || doc.type === 'كتاب_توصية';
+    // Letters saved before the greeting was editable all had the usual one.
+    const greeting = 'greeting' in d ? d.greeting : DEFAULT_GREETING;
+    const copies = isLetter ? (d.copies ?? '').split('\n').map((line) => line.trim()).filter(Boolean) : [];
 
     const renderBody = () => {
         if (doc.type === 'كتاب_رسمي' || doc.type === 'كتاب_توصية') {
             return (
                 <>
                     {(d.to_title || d.to_name) && (
-                        <div className="mb-4">
+                        <div className="mb-4 text-center" data-testid="doc-to">
                             <div className="font-semibold">إلى / {d.to_title || ''}</div>
                             {d.to_name && <div className="font-bold text-base">{d.to_name} المحترم</div>}
                         </div>
                     )}
                     {d.subject && (
-                        <div className="mb-4 font-semibold">م / {d.subject}</div>
+                        <div className="mb-4 text-center font-semibold" data-testid="doc-subject">م / {d.subject}</div>
                     )}
-                    <div className="text-muted-foreground text-sm mb-3">تحية طيبة وبعد...</div>
+                    {greeting && <div className="mb-3" data-testid="doc-greeting">{greeting}</div>}
                     <div className="whitespace-pre-wrap leading-relaxed">{d.body}</div>
-                    {d.copies && (
-                        <div className="mt-6 text-sm text-muted-foreground">
-                            <div className="font-semibold mb-1">نسخة منه:</div>
-                            <div className="whitespace-pre-wrap">{d.copies}</div>
-                        </div>
-                    )}
+                    {d.closing && <div className="mt-6 text-center font-semibold" data-testid="doc-closing">{d.closing}</div>}
                 </>
             );
         }
@@ -182,31 +191,61 @@ export default function DocumentPreview({ document: doc, settings, marginTop, sh
 
     return (
         <div
-            className="official-doc bg-white text-black text-sm leading-relaxed"
-            style={{ direction: 'rtl', paddingTop: marginTop ? `${marginTop}mm` : undefined }}
+            className="official-doc flex flex-col bg-white text-black text-sm leading-relaxed"
+            style={{
+                direction: 'rtl',
+                paddingTop: marginTop ? `${marginTop}mm` : undefined,
+                // A4 less the page padding, and clear of the footer already on the paper.
+                minHeight: fullPage ? 'calc(295mm - 64px)' : undefined,
+                paddingBottom: fullPage && preprinted ? '18mm' : undefined,
+            }}
         >
-            {showHeader && <HeaderLine settings={settings} />}
+            {letterhead && <HeaderLine settings={settings} />}
             <DocMeta doc={doc} />
 
             <div className="min-h-[200px]">
                 {renderBody()}
             </div>
 
-            {/* Signature area */}
+            {/* Signature area: the stamp on the right, the MP on the left (the page is right-to-left). */}
             <div className="mt-10 flex justify-between items-end">
-                <div className="text-center min-w-[180px]">
-                    <div className="border-t border-foreground/30 pt-2 text-sm">
-                        <div className="font-semibold">{settings.mp_name_ar}</div>
-                        <div className="text-muted-foreground text-xs">{settings.mp_title_ar}</div>
-                        {settings.committee_ar && <div className="text-xs text-muted-foreground">{settings.committee_ar}</div>}
+                {!preprinted && (
+                    <div className="w-20 h-20 border border-dashed border-foreground/20 rounded-full flex items-center justify-center text-xs text-muted-foreground">
+                        الختم
                     </div>
-                </div>
-                <div className="w-20 h-20 border border-dashed border-foreground/20 rounded-full flex items-center justify-center text-xs text-muted-foreground">
-                    الختم
+                )}
+                <div className={cn('text-center min-w-[180px]', preprinted && 'ms-auto me-12')} data-testid="doc-signature">
+                    {settings.signature_path ? (
+                        // An uploaded image stands in for the typed name.
+                        <img
+                            src={`/storage/${settings.signature_path}`}
+                            alt={settings.mp_name_ar}
+                            className="mx-auto max-h-36 max-w-[240px] object-contain"
+                        />
+                    ) : (
+                        <div className="border-t border-foreground/30 pt-2 text-sm">
+                            <div className="font-semibold">{settings.mp_name_ar}</div>
+                            <div className="text-muted-foreground text-xs">{settings.mp_title_ar}</div>
+                            {settings.committee_ar && <div className="text-xs text-muted-foreground">{settings.committee_ar}</div>}
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {showHeader && <Footer settings={settings} />}
+            {/* At the foot of the page, on the right. */}
+            <div className="mt-auto">
+                {copies.length > 0 && (
+                    <div className="pt-8 text-sm" data-testid="doc-copies">
+                        <div className="mb-1 font-semibold">نسخة منه إلى:</div>
+                        <ul className="list-disc ps-5">
+                            {copies.map((line, i) => (
+                                <li key={i}>{line}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+                {letterhead && <Footer settings={settings} />}
+            </div>
         </div>
     );
 }

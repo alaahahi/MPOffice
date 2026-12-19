@@ -10,7 +10,7 @@ interface LogEntry {
     action_color: string;
     meta: Record<string, unknown> | null;
     created_at: string;
-    document: { id: number; title: string; type: string; doc_number?: string } | null;
+    document: { id: number; title: string; type: string; doc_number?: string; deleted: boolean } | null;
     user: { id: number; name: string } | null;
 }
 
@@ -86,6 +86,9 @@ export default function AdminLogs({ logs }: { logs: LogEntry[] }) {
                                                     <div className="flex items-center gap-1.5">
                                                         <FileText className="size-3.5 text-muted-foreground shrink-0" />
                                                         <span className="line-clamp-1">{log.document.title}</span>
+                                                        {log.document.deleted && (
+                                                            <span className="text-destructive shrink-0 text-xs">(محذوف)</span>
+                                                        )}
                                                     </div>
                                                     {log.document.doc_number && (
                                                         <div className="flex items-center gap-1 mt-0.5">

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Document extends Model
 {
@@ -54,19 +55,45 @@ class Document extends Model
         });
     }
 
+    /**
+     * Numbers run per year as 2026/001. A counter remembers the last one handed out, so a number
+     * stays used even when its document was left blank to be numbered by hand, or was deleted.
+     */
     public static function nextDocNumber(): string
     {
         $year = now()->year;
-        $prefix = $year . '/';
 
-        $last = static::withTrashed()
-            ->where('doc_number', 'like', $prefix . '%')
-            ->orderByDesc('id')
-            ->value('doc_number');
+        return sprintf('%d/%03d', $year, static::lastSequence($year) + 1);
+    }
 
-        $seq = $last ? (int) substr($last, strpos($last, '/') + 1) + 1 : 1;
+    /** Uses up the next number and returns it. */
+    public static function takeDocNumber(): string
+    {
+        return DB::transaction(function () {
+            $year = now()->year;
+            // Writing first makes two people saving at once wait for each other.
+            OfficeSetting::query()->insertOrIgnore(['key' => "doc_seq_{$year}", 'value' => '0', 'created_at' => now(), 'updated_at' => now()]);
+            $number = static::nextDocNumber();
+            static::keepNumberUsed($number);
 
-        return $prefix . str_pad($seq, 3, '0', STR_PAD_LEFT);
+            return $number;
+        });
+    }
+
+    /** Records a number in the counter, so it stays used after it leaves its document. */
+    public static function keepNumberUsed(?string $number): void
+    {
+        if (preg_match('#^(\d{4})/(\d+)$#', (string) $number, $m) && (int) $m[2] > (int) OfficeSetting::get("doc_seq_{$m[1]}", '0')) {
+            OfficeSetting::set("doc_seq_{$m[1]}", (string) (int) $m[2]);
+        }
+    }
+
+    private static function lastSequence(int $year): int
+    {
+        $onDocuments = static::withTrashed()->where('doc_number', 'like', "{$year}/%")->pluck('doc_number')
+            ->max(fn (string $number) => (int) substr($number, 5));
+
+        return max((int) $onDocuments, (int) OfficeSetting::get("doc_seq_{$year}", '0'));
     }
 
     public static function typeLabel(string $type): string

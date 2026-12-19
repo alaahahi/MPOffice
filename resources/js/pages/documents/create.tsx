@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import DocumentForm from '@/components/document-form';
 import DocumentPreview from '@/components/document-preview';
+import SaveAsTemplate from '@/components/save-as-template';
+import { DEFAULT_CLOSING, DEFAULT_GREETING, letterDate } from '@/lib/utils';
 import { ArrowLeft, Save, Eye, FileText, Lock, Clock, Trash2, Plus, Pencil } from 'lucide-react';
 import { clearDraft, discardDraft, formatDraftAge, loadDraft, onDraftDiscarded, saveDraft } from '@/hooks/use-draft';
 
@@ -18,6 +20,8 @@ const emptyForm = (type: DocumentType, template?: DocumentTemplate) => ({
     type,
     title: '',
     doc_number: '',
+    // True until the number field is touched: the server then gives the next free number.
+    auto_number: true,
     status: 'draft' as 'draft' | 'submitted',
     data: (template
         ? {
@@ -130,8 +134,26 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
         setData('data', { ...data.data, [key]: value });
     }
 
+    // Drafts kept before the flag existed have no auto_number.
+    const autoNumber = data.auto_number ?? !data.doc_number;
+    const shownNumber = autoNumber ? nextDocNumber : data.doc_number;
+    // Never touched means today; cleared means left blank, to be written by hand.
+    const shownDate = data.data.date ?? letterDate();
+    const isLetter = selectedType === 'كتاب_رسمي' || selectedType === 'كتاب_توصية';
+    const shownData: Record<string, string> = {
+        ...(isLetter ? { greeting: DEFAULT_GREETING, closing: DEFAULT_CLOSING } : {}),
+        ...data.data,
+        date: shownDate,
+    };
+
     function submit(status: 'draft' | 'submitted') {
-        transform((form) => ({ ...form, status }));
+        transform((form) => ({
+            ...form,
+            status,
+            auto_number: autoNumber,
+            doc_number: autoNumber ? '' : form.doc_number,
+            data: shownData,
+        }));
         post(route('documents.store'), {
             onSuccess: () => { if (selectedType) clearDraft(userId, draftKey(selectedType, templateId)); },
         });
@@ -201,8 +223,8 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
     const fakeDoc = {
         id: 0, user_id: 0, type: selectedType,
         type_label: typeLabel,
-        title: data.title, doc_number: data.doc_number || nextDocNumber,
-        data: data.data, status: data.status,
+        title: data.title, doc_number: shownNumber,
+        data: shownData, status: data.status,
         created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     };
 
@@ -266,28 +288,29 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
                                 {errors.title && <p className="text-destructive text-xs">{errors.title}</p>}
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="doc-number">رقم المستند</Label>
+                                <Label htmlFor="doc-number">العدد</Label>
                                 <Input id="doc-number"
-                                    value={data.doc_number}
-                                    onChange={e => setData('doc_number', e.target.value)}
-                                    placeholder={nextDocNumber || 'تلقائي'}
+                                    value={shownNumber}
+                                    onChange={e => setData(form => ({ ...form, doc_number: e.target.value, auto_number: false }))}
+                                    placeholder="يُكتب باليد"
                                 />
-                                <p className="text-xs text-muted-foreground">اتركه فارغاً للتوليد التلقائي</p>
+                                <p className="text-xs text-muted-foreground">تلقائي. امسحه ليبقى فارغاً وتكتبه باليد</p>
                             </div>
                             <div className="space-y-1.5">
-                                <Label>التاريخ</Label>
-                                <Input
-                                    value={data.data?.date ?? ''}
+                                <Label htmlFor="doc-date">التاريخ</Label>
+                                <Input id="doc-date"
+                                    value={shownDate}
                                     onChange={e => updateField('date', e.target.value)}
-                                    placeholder="2025/01/20"
+                                    placeholder="يُكتب باليد"
                                 />
+                                <p className="text-xs text-muted-foreground">تاريخ اليوم. امسحه لتكتبه باليد</p>
                             </div>
                         </div>
 
                         <div className="border-t pt-4">
                             <DocumentForm
                                 type={selectedType}
-                                data={data.data}
+                                data={shownData}
                                 errors={errors as Record<string, string>}
                                 onChange={updateField}
                                 copyPresets={copyPresets}
@@ -331,6 +354,10 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
                                 </div>
                             </div>
                         </div>
+
+                        {isLetter && (
+                            <SaveAsTemplate data={data.data} suggestedName={data.data.subject || data.title} />
+                        )}
 
                         <div className="flex gap-2 pt-2">
                             <Button
