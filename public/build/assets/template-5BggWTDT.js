@@ -1,0 +1,1 @@
+const o=/\{([^{}\n]{1,40})\}/g,a=["to_title","to_name","subject","body"];function s(t){const e=a.flatMap(n=>[...(t[n]??"").matchAll(o)].map(l=>l[1]));return[...new Set(e)]}function f(t){const e={...t};for(const n of a)e[n]=(t[n]??"").replace(o,(l,c)=>t[`var:${c}`]||l);return e}export{f,s as t};

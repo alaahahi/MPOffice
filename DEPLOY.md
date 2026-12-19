@@ -1,15 +1,18 @@
 # رفع MPOffice على السيرفر
 
 ## المتطلبات
-- PHP 8.2 أو أحدث مع: pdo_sqlite, mbstring, openssl, fileinfo, gd
-- Composer. لا يلزم Node على السيرفر إذا رفعت مجلد `public/build`
+- PHP 8.4 أو أحدث (المكتبات المقفلة تحتاجه) مع: pdo_sqlite, mbstring, openssl, fileinfo, gd
+- Composer. لا يلزم Node على السيرفر: مجلد `public/build` محفوظ في Git
 - توجيه الدومين إلى مجلد `public` فقط، مع HTTPS
 
 ## قبل الرفع (على جهازك)
+بعد أي تعديل على الواجهة ابنِ ثم ارفع التعديلات مع `public/build`:
 ```
 npm run build
+git add -A
+git commit
+git push
 ```
-ارفع المشروع **بدون**: `node_modules`, `vendor`, `.env`, `database/*.sqlite`, `storage/logs/*`, `storage/app/backups`, `storage/e2e`, `test-results`, `playwright-report`, `public/hot`.
 
 ## أول مرة على السيرفر
 1. انسخ `.env.example` إلى `.env` وعدّل `APP_URL` و `ADMIN_EMAIL` و `ADMIN_PASSWORD` (كلمة قوية).
@@ -32,6 +35,7 @@ php artisan view:cache
 ## عند كل تحديث
 ```
 php artisan down
+git pull
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan config:cache
