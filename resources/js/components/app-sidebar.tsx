@@ -5,7 +5,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Activity, Bell, ChartColumn, FilePlus, Files, FileText, LayoutTemplate, Moon, PanelRight, Plus, ScrollText, Search, Server, Settings, Star, Sun, Users } from 'lucide-react';
+import { Activity, Bell, ChartColumn, FilePlus, Files, FileText, LayoutTemplate, Moon, PanelRight, Plus, ScrollText, Search, Server, Settings, Star, Sun, Users, ScanLine } from 'lucide-react';
 import { useState } from 'react';
 
 interface SidebarData {
@@ -46,6 +46,7 @@ export function AppSidebar() {
               { title: 'مستند جديد', url: route('documents.create'), icon: FilePlus },
               { title: 'كل المستندات', url: route('admin.documents.index'), icon: Files },
               { title: 'مستنداتي', url: route('documents.index'), icon: FileText },
+              { title: 'السكانر', url: route('scans.index'), icon: ScanLine },
               { title: 'القوالب', url: route('admin.templates.index'), icon: LayoutTemplate },
               { title: 'المستخدمون', url: route('admin.users.index'), icon: Users },
               { title: 'سجل المستندات', url: route('admin.logs.index'), icon: ScrollText },
@@ -58,6 +59,7 @@ export function AppSidebar() {
         : [
               { title: 'مستند جديد', url: route('documents.create'), icon: FilePlus },
               { title: 'مستنداتي', url: route('documents.index'), icon: FileText },
+              { title: 'السكانر', url: route('scans.index'), icon: ScanLine },
           ];
 
     const path = page.url.split('?')[0];

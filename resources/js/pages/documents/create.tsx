@@ -8,7 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import DocumentForm from '@/components/document-form';
 import DocumentPreview from '@/components/document-preview';
+import RichTextEditor from '@/components/rich-text-editor';
 import SaveAsTemplate from '@/components/save-as-template';
+import { keepFormats } from '@/lib/letter';
 import { DEFAULT_CLOSING, DEFAULT_GREETING, letterDate } from '@/lib/utils';
 import { ArrowLeft, Save, Eye, FileText, Lock, Clock, Trash2, Plus, Pencil } from 'lucide-react';
 import { clearDraft, discardDraft, formatDraftAge, loadDraft, onDraftDiscarded, saveDraft } from '@/hooks/use-draft';
@@ -131,7 +133,10 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
     }
 
     function updateField(key: string, value: string) {
-        setData('data', { ...data.data, [key]: value });
+        const next = { ...data.data, [key]: value };
+        // The formatting is measured on the lines as shown, with the usual greeting and ending in them.
+        const formats = keepFormats({ greeting: DEFAULT_GREETING, closing: DEFAULT_CLOSING, ...next }).formats;
+        setData('data', key === 'formats' || formats === undefined ? next : { ...next, formats });
     }
 
     // Drafts kept before the flag existed have no auto_number.
@@ -386,9 +391,17 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
                         <Eye className="size-4" />
                         <span>معاينة المستند</span>
                     </div>
-                    <div className="bg-white shadow-md rounded-lg p-8 min-h-[600px] border">
-                        <DocumentPreview document={fakeDoc as Document} settings={settings} />
-                    </div>
+                    {isLetter ? (
+                        <RichTextEditor value={shownData.formats} onChange={(formats) => updateField('formats', formats)}>
+                            <div className="bg-white shadow-md rounded-lg p-8 min-h-[600px] border">
+                                <DocumentPreview document={fakeDoc as Document} settings={settings} />
+                            </div>
+                        </RichTextEditor>
+                    ) : (
+                        <div className="bg-white shadow-md rounded-lg p-8 min-h-[600px] border">
+                            <DocumentPreview document={fakeDoc as Document} settings={settings} />
+                        </div>
+                    )}
                 </div>
             </div>
         </AppLayout>

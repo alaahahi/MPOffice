@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import DocumentPreview from '@/components/document-preview';
 import AttachmentManager from '@/components/attachment-manager';
-import { Pencil, Printer, ArrowRight, Lock, Phone, MessageSquare, Hash } from 'lucide-react';
+import { Pencil, Printer, ArrowRight, Lock, Phone, MessageSquare, Hash, Download } from 'lucide-react';
 
 export default function DocumentShow({ document: doc, settings }: { document: Document; settings: OfficeSetting }) {
     return (
@@ -44,6 +44,11 @@ export default function DocumentShow({ document: doc, settings }: { document: Do
                                 <Link href={route('documents.edit', doc.id)}>
                                     <Pencil className="size-3.5 me-1.5" /> تعديل
                                 </Link>
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                                <a href={`${route('documents.print', doc.id)}?copy=1`} target="_blank">
+                                    <Download className="size-3.5 me-1.5" /> حفظ PDF
+                                </a>
                             </Button>
                             <Button size="sm" asChild>
                                 <a href={route('documents.print', doc.id)} target="_blank">

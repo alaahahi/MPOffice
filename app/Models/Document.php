@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class Document extends Model
 {
@@ -26,6 +27,12 @@ class Document extends Model
     ];
 
     protected $appends = ['type_label'];
+
+    protected static function booted(): void
+    {
+        // What the printed code carries: random, so it says nothing and cannot be guessed.
+        static::creating(fn (Document $document) => $document->qr_token ??= Str::random(32));
+    }
 
     public function user(): BelongsTo
     {

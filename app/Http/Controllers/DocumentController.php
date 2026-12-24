@@ -138,7 +138,16 @@ class DocumentController extends Controller
             ->with('success', 'تم حذف المستند');
     }
 
-    public function print(Document $document): Response
+    /** Where the printed code leads: the letter, for someone signed in to the office system. */
+    public function scan(string $token)
+    {
+        $document = Document::withTrashed()->where('qr_token', $token)->firstOrFail();
+        $this->authorize('view', $document);
+
+        return redirect()->route('documents.show', $document);
+    }
+
+    public function print(Request $request, Document $document): Response
     {
         $this->authorize('view', $document);
 
@@ -146,6 +155,8 @@ class DocumentController extends Controller
             'document'       => $document,
             'settings'       => OfficeSetting::all_settings(),
             'printMarginTop' => (int) OfficeSetting::get('print_margin_top', '55'),
+            // The complete letter, letterhead included, to keep on the computer.
+            'fullCopy'       => $request->boolean('copy'),
         ]);
     }
 }

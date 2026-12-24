@@ -75,6 +75,7 @@ export interface Document {
     data: Record<string, string>;
     status: 'draft' | 'submitted';
     deleted_at?: string | null;
+    qr_token?: string | null;
     created_at: string;
     updated_at: string;
     user?: User;
@@ -107,6 +108,8 @@ export interface OfficeSetting {
     preprinted_paper?: string;
     logo_path?: string;
     signature_path?: string;
+    /** A picture of the whole blank office paper, used for the copy saved on the computer. */
+    letterhead_path?: string;
     copy_presets?: string;
 }
 

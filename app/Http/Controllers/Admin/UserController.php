@@ -82,6 +82,10 @@ class UserController extends Controller
             return back()->with('error', 'لا يمكن حذف مستخدم لديه مستندات، لأن حذفه يمسحها نهائياً.');
         }
 
+        if (\App\Models\Scan::where('user_id', $user->id)->exists()) {
+            return back()->with('error', 'لا يمكن حذف مستخدم له ملفات ممسوحة في الأرشيف.');
+        }
+
         $user->delete();
 
         return back()->with('success', 'تم حذف المستخدم');

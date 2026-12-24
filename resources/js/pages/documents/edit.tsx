@@ -7,7 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import DocumentForm from '@/components/document-form';
 import DocumentPreview from '@/components/document-preview';
+import RichTextEditor from '@/components/rich-text-editor';
 import SaveAsTemplate from '@/components/save-as-template';
+import { keepFormats } from '@/lib/letter';
 import { DEFAULT_GREETING, letterDate } from '@/lib/utils';
 import AttachmentManager from '@/components/attachment-manager';
 import { Save, Eye, Lock } from 'lucide-react';
@@ -30,7 +32,8 @@ export default function DocumentEdit({ document: doc, settings, copyPresets = []
     });
 
     function updateField(key: string, value: string) {
-        setData('data', { ...data.data, [key]: value });
+        const next = { ...data.data, [key]: value };
+        setData('data', key === 'formats' ? next : keepFormats(next));
     }
 
     function submit(status: 'draft' | 'submitted') {
@@ -161,9 +164,17 @@ export default function DocumentEdit({ document: doc, settings, copyPresets = []
                     <div className="flex items-center gap-2 mb-4 text-sm text-muted-foreground">
                         <Eye className="size-4" /> <span>معاينة</span>
                     </div>
-                    <div className="bg-white shadow-md rounded-lg p-8 min-h-[600px] border">
-                        <DocumentPreview document={fakeDoc as Document} settings={settings} />
-                    </div>
+                    {doc.type === 'كتاب_رسمي' || doc.type === 'كتاب_توصية' ? (
+                        <RichTextEditor value={data.data.formats} onChange={(formats) => updateField('formats', formats)}>
+                            <div className="bg-white shadow-md rounded-lg p-8 min-h-[600px] border">
+                                <DocumentPreview document={fakeDoc as Document} settings={settings} />
+                            </div>
+                        </RichTextEditor>
+                    ) : (
+                        <div className="bg-white shadow-md rounded-lg p-8 min-h-[600px] border">
+                            <DocumentPreview document={fakeDoc as Document} settings={settings} />
+                        </div>
+                    )}
                 </div>
             </div>
         </AppLayout>

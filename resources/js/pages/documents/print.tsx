@@ -7,13 +7,19 @@ export default function DocumentPrint({
     document: doc,
     settings,
     printMarginTop,
+    fullCopy = false,
 }: {
     document: Document;
     settings: OfficeSetting;
     printMarginTop: number;
+    fullCopy?: boolean;
 }) {
-    const [margin, setMargin] = useState(printMarginTop);
-    const [showHeader, setShowHeader] = useState(false);
+    // The saved copy shows the whole paper: its picture if one was uploaded, the typed letterhead if not.
+    const paper = fullCopy && settings.letterhead_path ? `/storage/${settings.letterhead_path}` : null;
+    const typedHeader = fullCopy && !paper;
+    const [margin, setMargin] = useState(typedHeader ? 0 : printMarginTop);
+    const [showHeader, setShowHeader] = useState(typedHeader);
+    const preview: OfficeSetting = fullCopy ? { ...settings, preprinted_paper: paper ? '1' : '0' } : settings;
 
     useEffect(() => {
         // Auto-print on load, once the logo and signature images are there.
@@ -30,10 +36,12 @@ export default function DocumentPrint({
 
     return (
         <>
-            <Head title={`طباعة: ${doc.title}`} />
+            {/* The browser offers the title as the file name when saving. */}
+            <Head title={fullCopy ? `${doc.doc_number?.replace('/', '-') ?? ''} ${doc.title}`.trim() : `طباعة: ${doc.title}`} />
 
             {/* Print controls — hidden during actual print */}
             <div className="no-print fixed bottom-4 left-1/2 -translate-x-1/2 bg-card border rounded-xl shadow-lg px-4 py-3 flex items-center gap-4 z-50 text-sm">
+                {fullCopy && <span className="text-muted-foreground">اختر «حفظ بصيغة PDF» من نافذة الطباعة</span>}
                 <div className="flex items-center gap-2">
                     <label htmlFor="margin" className="text-muted-foreground">المسافة (mm):</label>
                     <input
@@ -46,7 +54,7 @@ export default function DocumentPrint({
                         max={200}
                     />
                 </div>
-                {settings.preprinted_paper !== '1' && (
+                {!fullCopy && settings.preprinted_paper !== '1' && (
                 <label className="flex items-center gap-2 cursor-pointer select-none text-muted-foreground">
                     <input
                         type="checkbox"
@@ -65,7 +73,7 @@ export default function DocumentPrint({
                     onClick={() => window.print()}
                     className="bg-primary text-primary-foreground px-4 py-1.5 rounded-lg font-medium"
                 >
-                    طباعة
+                    {fullCopy ? 'حفظ' : 'طباعة'}
                 </button>
                 <button
                     onClick={() => window.close()}
@@ -77,16 +85,20 @@ export default function DocumentPrint({
 
             {/* The printable document */}
             <div
-                className="p-8 bg-white min-h-screen"
+                className={`relative p-8 bg-white min-h-screen ${paper ? 'mx-auto w-[210mm]' : ''}`}
                 style={{ direction: 'rtl', fontFamily: 'Cairo, sans-serif' }}
             >
-                <DocumentPreview
-                    document={doc}
-                    settings={settings}
-                    marginTop={margin}
-                    showHeader={showHeader}
-                    fullPage
-                />
+                {paper && <img src={paper} alt="" data-testid="paper" className="absolute top-0 left-0 h-[297mm] w-[210mm]" />}
+                <div className="relative">
+                    <DocumentPreview
+                        document={doc}
+                        settings={preview}
+                        marginTop={margin}
+                        showHeader={showHeader}
+                        fullPage
+                        transparent={!!paper}
+                    />
+                </div>
             </div>
         </>
     );

@@ -1,5 +1,8 @@
+import QrCode from '@/components/qr-code';
+import { letterParts } from '@/lib/letter';
+import { parseFormats, rebase, segments, type Formats } from '@/lib/rich-text';
 import { fillTemplate } from '@/lib/template';
-import { cn, DEFAULT_GREETING } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { type Document, type OfficeSetting } from '@/types';
 
 interface Props {
@@ -9,6 +12,32 @@ interface Props {
     showHeader?: boolean;
     /** Printing: fill the sheet, so the copies list sits at its foot. */
     fullPage?: boolean;
+    /** No white of its own, to lie over a picture of the paper. */
+    transparent?: boolean;
+}
+
+/** One line or block of the letter, with whatever formatting was given to it. */
+function Part({ id, text, formats, className, testId }: { id: string; text: string; formats: Formats; className?: string; testId?: string }) {
+    if (!text) return null;
+    const format = rebase(formats[id], text);
+
+    return (
+        <div data-part={id} data-testid={testId} className={className} style={{ textAlign: format.align }}>
+            {segments(format).map(({ text: words, style }, i) => (
+                <span
+                    key={i}
+                    style={{
+                        fontWeight: style.bold === undefined ? undefined : style.bold ? 700 : 400,
+                        fontStyle: style.italic ? 'italic' : undefined,
+                        textDecoration: style.underline ? 'underline' : undefined,
+                        fontSize: style.size,
+                    }}
+                >
+                    {words}
+                </span>
+            ))}
+        </div>
+    );
 }
 
 function HeaderLine({ settings }: { settings: OfficeSetting }) {
@@ -80,31 +109,32 @@ function Footer({ settings }: { settings: OfficeSetting }) {
     );
 }
 
-export default function DocumentPreview({ document: doc, settings, marginTop, showHeader = true, fullPage = false }: Props) {
+export default function DocumentPreview({ document: doc, settings, marginTop, showHeader = true, fullPage = false, transparent = false }: Props) {
     const d = doc.data?.template_id ? fillTemplate(doc.data) : doc.data || {};
     const preprinted = settings.preprinted_paper === '1';
     const letterhead = showHeader && !preprinted;
     const isLetter = doc.type === 'كتاب_رسمي' || doc.type === 'كتاب_توصية';
-    // Letters saved before the greeting was editable all had the usual one.
-    const greeting = 'greeting' in d ? d.greeting : DEFAULT_GREETING;
+    const parts = letterParts(doc.data || {});
+    const formats = parseFormats(doc.data?.formats);
+    const part = (id: string, className?: string, testId?: string) => (
+        <Part id={id} text={parts[id]} formats={formats} className={className} testId={testId} />
+    );
     const copies = isLetter ? (d.copies ?? '').split('\n').map((line) => line.trim()).filter(Boolean) : [];
 
     const renderBody = () => {
         if (doc.type === 'كتاب_رسمي' || doc.type === 'كتاب_توصية') {
             return (
                 <>
-                    {(d.to_title || d.to_name) && (
+                    {(parts.to || parts.to_name) && (
                         <div className="mb-4 text-center" data-testid="doc-to">
-                            <div className="font-semibold">إلى / {d.to_title || ''}</div>
-                            {d.to_name && <div className="font-bold text-base">{d.to_name} المحترم</div>}
+                            {part('to', 'font-semibold')}
+                            {part('to_name', 'font-bold text-base')}
                         </div>
                     )}
-                    {d.subject && (
-                        <div className="mb-4 text-center font-semibold" data-testid="doc-subject">م / {d.subject}</div>
-                    )}
-                    {greeting && <div className="mb-3" data-testid="doc-greeting">{greeting}</div>}
-                    <div className="whitespace-pre-wrap leading-relaxed">{d.body}</div>
-                    {d.closing && <div className="mt-6 text-center font-semibold" data-testid="doc-closing">{d.closing}</div>}
+                    {part('subject', 'mb-4 text-center font-semibold', 'doc-subject')}
+                    {part('greeting', 'mb-3', 'doc-greeting')}
+                    {part('body', 'whitespace-pre-wrap leading-relaxed')}
+                    {part('closing', 'mt-6 text-center font-semibold', 'doc-closing')}
                 </>
             );
         }
@@ -191,7 +221,7 @@ export default function DocumentPreview({ document: doc, settings, marginTop, sh
 
     return (
         <div
-            className="official-doc flex flex-col bg-white text-black text-sm leading-relaxed"
+            className={cn('official-doc flex flex-col text-black text-sm leading-relaxed', !transparent && 'bg-white')}
             style={{
                 direction: 'rtl',
                 paddingTop: marginTop ? `${marginTop}mm` : undefined,
@@ -234,16 +264,24 @@ export default function DocumentPreview({ document: doc, settings, marginTop, sh
 
             {/* At the foot of the page, on the right. */}
             <div className="mt-auto">
-                {copies.length > 0 && (
-                    <div className="pt-8 text-sm" data-testid="doc-copies">
-                        <div className="mb-1 font-semibold">نسخة منه إلى:</div>
-                        <ul className="list-disc ps-5">
-                            {copies.map((line, i) => (
-                                <li key={i}>{line}</li>
-                            ))}
-                        </ul>
+                {/* Copies on the right, the letter's code on the left. */}
+                <div className="flex items-end justify-between gap-6 pt-8">
+                    <div>
+                        {copies.length > 0 && (
+                            <div className="text-sm" data-testid="doc-copies">
+                                <div className="mb-1 font-semibold">نسخة منه إلى:</div>
+                                <ul className="list-disc ps-5">
+                                    {copies.map((line, i) => (
+                                        <li key={i}>
+                                            <Part id={`copy:${line}`} text={line} formats={formats} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                     </div>
-                )}
+                    {doc.qr_token && <QrCode value={route('documents.scan', doc.qr_token)} className="size-20 shrink-0" />}
+                </div>
                 {letterhead && <Footer settings={settings} />}
             </div>
         </div>

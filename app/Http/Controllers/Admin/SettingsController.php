@@ -36,6 +36,7 @@ class SettingsController extends Controller
             'preprinted_paper' => 'nullable|boolean',
             'logo'             => 'nullable|image|max:2048',
             'signature'        => 'nullable|image|mimes:png|max:2048',
+            'letterhead'       => 'nullable|image|mimes:png,jpg,jpeg|max:5120',
         ]);
 
         foreach ($fields as $field) {
@@ -56,6 +57,13 @@ class SettingsController extends Controller
             $old = OfficeSetting::get('signature_path');
             if ($old) Storage::disk('public')->delete($old);
             OfficeSetting::set('signature_path', $signature?->store('office', 'public'));
+        }
+
+        $letterhead = $request->file('letterhead');
+        if ($letterhead || $request->boolean('remove_letterhead')) {
+            $old = OfficeSetting::get('letterhead_path');
+            if ($old) Storage::disk('public')->delete($old);
+            OfficeSetting::set('letterhead_path', $letterhead?->store('office', 'public'));
         }
 
         return back()->with('success', 'تم حفظ الإعدادات');

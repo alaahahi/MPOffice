@@ -26,7 +26,7 @@ function Section({
 }
 
 export default function AdminSettings({ settings }: { settings: OfficeSetting }) {
-    const { data, setData, post, errors, processing, recentlySuccessful } = useForm<Record<string, string | File | null>>({ ...settings, logo: null, signature: null, remove_signature: '' });
+    const { data, setData, post, errors, processing, recentlySuccessful } = useForm<Record<string, string | File | null>>({ ...settings, logo: null, signature: null, remove_signature: '', letterhead: null, remove_letterhead: '' });
     const logoRef = useRef<HTMLInputElement>(null);
     const [logoPreview, setLogoPreview] = useState<string | null>(settings.logo_path ? `/storage/${settings.logo_path}` : null);
 
@@ -53,6 +53,24 @@ export default function AdminSettings({ settings }: { settings: OfficeSetting })
         setData((current) => ({ ...current, signature: null, remove_signature: '1' }));
         setSignaturePreview(null);
         if (signatureRef.current) signatureRef.current.value = '';
+    }
+
+    const letterheadRef = useRef<HTMLInputElement>(null);
+    const [letterheadPreview, setLetterheadPreview] = useState<string | null>(
+        settings.letterhead_path ? `/storage/${settings.letterhead_path}` : null,
+    );
+
+    function handleLetterheadChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setData((current) => ({ ...current, letterhead: file, remove_letterhead: '' }));
+        setLetterheadPreview(URL.createObjectURL(file));
+    }
+
+    function removeLetterhead() {
+        setData((current) => ({ ...current, letterhead: null, remove_letterhead: '1' }));
+        setLetterheadPreview(null);
+        if (letterheadRef.current) letterheadRef.current.value = '';
     }
 
     function submit(e: React.FormEvent) {
@@ -203,6 +221,33 @@ export default function AdminSettings({ settings }: { settings: OfficeSetting })
                                 </span>
                             </span>
                         </label>
+                        <div className="mt-6 flex items-center gap-6 border-t pt-5">
+                            <div className="flex h-40 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-muted-foreground/30 bg-white">
+                                {letterheadPreview ? (
+                                    <img src={letterheadPreview} alt="صورة الورقة المروّسة" className="h-full w-full object-contain" />
+                                ) : (
+                                    <span className="px-2 text-center text-xs text-muted-foreground">لا توجد صورة</span>
+                                )}
+                            </div>
+                            <div className="space-y-2">
+                                <span className="block text-sm font-semibold">صورة الورقة المروّسة (A4 كاملة وفارغة)</span>
+                                <input id="letterhead" ref={letterheadRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={handleLetterheadChange} />
+                                <div className="flex flex-wrap gap-2">
+                                    <Button type="button" variant="outline" size="sm" onClick={() => letterheadRef.current?.click()}>
+                                        <ImageIcon className="size-4 me-2" /> رفع صورة الورقة
+                                    </Button>
+                                    {letterheadPreview && (
+                                        <Button type="button" variant="ghost" size="sm" onClick={removeLetterhead}>
+                                            إزالة
+                                        </Button>
+                                    )}
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    تظهر خلف الكتاب في «حفظ PDF» فقط، ولا تُطبع على الورق الجاهز
+                                </p>
+                                {errors.letterhead && <p className="text-destructive text-xs">{errors.letterhead}</p>}
+                            </div>
+                        </div>
                     </Section>
 
                     <div className="flex items-center gap-3 pt-2">
