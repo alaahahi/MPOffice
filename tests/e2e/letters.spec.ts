@@ -107,22 +107,30 @@ test('the printed code opens the letter for the office only, and the saved copy 
     await expect(page.getByRole('status')).toBeVisible();
 });
 
-test('a scanned paper can be attached, found and deleted', async ({ page }) => {
-    await page.goto('/admin');
-    await page.getByRole('link', { name: 'السكانر' }).click();
-    await page.getByLabel('إرفاق ملف *').setInputFiles(picture);
-    await page.getByLabel('العنوان').fill('وارد المديرية');
-    await page.getByRole('button', { name: 'رفع' }).click();
+test('a file is attached and previewed in a pop-up from the list of documents', async ({ page }) => {
+    await startLetter(page, 'كتاب بمرفق من القائمة');
+    await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
+    await page.waitForURL(/\/documents\/\d+$/);
 
-    const row = page.locator('li', { hasText: 'وارد المديرية' });
-    await expect(row).toBeVisible();
-    await page.getByLabel('بحث في السكانر').fill('لا يوجد هذا');
-    await page.getByRole('button', { name: 'بحث' }).click();
-    await expect(page.getByText('لا توجد ملفات')).toBeVisible();
-    await page.getByLabel('بحث في السكانر').fill('المديرية');
-    await page.getByRole('button', { name: 'بحث' }).click();
+    for (const list of ['/documents', '/admin/documents']) {
+        await page.goto(list);
+        await page.getByRole('row').filter({ hasText: 'كتاب بمرفق من القائمة' }).getByRole('button', { name: 'إرفاق ملف' }).click();
+        const popup = page.getByRole('dialog');
+        const preview = popup.getByTestId('attachment-preview');
 
-    page.once('dialog', (dialog) => dialog.accept());
-    await row.getByTitle('حذف').click();
-    await expect(row).toHaveCount(0);
+        await popup.locator('input[type=file]').setInputFiles(picture);
+        await expect(preview.locator('img')).toBeVisible();
+        await popup.locator('input[type=file]').setInputFiles({ name: 'ملف.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
+        await expect(preview.locator('iframe')).toBeVisible();
+        await popup.locator('input[type=file]').setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
+        await expect(popup.getByRole('alert')).toContainText('PDF');
+
+        for (const name of [picture.name, 'ملف.pdf']) {
+            page.once('dialog', (dialog) => dialog.accept());
+            await popup.locator('div.rounded-lg', { hasText: name }).last().locator('button.text-destructive').click();
+            await expect(popup.getByText(name)).toHaveCount(0);
+        }
+        await page.keyboard.press('Escape');
+        await expect(popup).toHaveCount(0);
+    }
 });

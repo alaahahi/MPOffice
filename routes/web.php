@@ -22,9 +22,6 @@ Route::middleware(['auth'])->group(function () {
     // The code printed on a letter. Strangers who read it only reach the sign-in page.
     Route::get('v/{token}', [DocumentController::class, 'scan'])->name('documents.scan');
 
-    // Scanned papers
-    Route::resource('scans', \App\Http\Controllers\ScanController::class)->only(['index', 'store', 'show', 'destroy']);
-
     // Document attachments
     Route::post('documents/{document}/attachments', [\App\Http\Controllers\DocumentAttachmentController::class, 'store'])
         ->name('documents.attachments.store');

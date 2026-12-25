@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { AttachmentCell, NameCell, NoteCell, StatusBadge } from '@/components/document-cells';
 import SearchBox from '@/components/search-box';
+import AttachmentsDialog, { useAttachmentsDialog } from '@/components/attachments-dialog';
 import { Eye, Printer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -26,6 +27,7 @@ export default function AdminDocumentsIndex({
     filters: Filters;
 }) {
     const [f, setF] = useState<Filters>(filters);
+    const [files, setFiles] = useAttachmentsDialog();
 
     function applyFilters(newF: Filters) {
         setF(newF);
@@ -128,7 +130,7 @@ export default function AdminDocumentsIndex({
                                     <td className="p-4 text-muted-foreground hidden md:table-cell">{doc.type_label}</td>
                                     <td className="p-4 text-muted-foreground hidden lg:table-cell">{doc.user?.name}</td>
                                     <td className="p-4">
-                                        <AttachmentCell document={doc} />
+                                        <AttachmentCell document={doc} onOpen={(file) => setFiles({ id: doc.id, file })} />
                                     </td>
                                     <td className="p-4">
                                         <StatusBadge status={doc.status} />
@@ -168,6 +170,7 @@ export default function AdminDocumentsIndex({
                     )}
                 </div>
             </div>
+            <AttachmentsDialog documents={documents.data} open={files} onClose={() => setFiles(null)} />
         </AppLayout>
     );
 }

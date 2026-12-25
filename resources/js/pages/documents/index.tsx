@@ -5,8 +5,11 @@ import { Plus, Eye, Pencil, Trash2, Printer, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AttachmentCell, NameCell, NoteCell, StatusBadge } from '@/components/document-cells';
 import SearchBox from '@/components/search-box';
+import AttachmentsDialog, { useAttachmentsDialog } from '@/components/attachments-dialog';
 
 export default function DocumentsIndex({ documents, search = '' }: { documents: PaginatedData<Document>; search?: string }) {
+    const [files, setFiles] = useAttachmentsDialog();
+
     function find(value: string) {
         router.get(route('documents.index'), value ? { search: value } : {}, { preserveState: true, preserveScroll: true, replace: true });
     }
@@ -79,7 +82,7 @@ export default function DocumentsIndex({ documents, search = '' }: { documents: 
                                         <td className="p-4 text-muted-foreground">{doc.type_label}</td>
                                         <td className="p-4 text-muted-foreground">{doc.doc_number || '—'}</td>
                                         <td className="p-4">
-                                            <AttachmentCell document={doc} />
+                                            <AttachmentCell document={doc} onOpen={(file) => setFiles({ id: doc.id, file })} />
                                         </td>
                                         <td className="p-4">
                                             <StatusBadge status={doc.status} />
@@ -137,6 +140,7 @@ export default function DocumentsIndex({ documents, search = '' }: { documents: 
                     </div>
                 )}
             </div>
+            <AttachmentsDialog documents={documents.data} open={files} onClose={() => setFiles(null)} />
         </AppLayout>
     );
 }

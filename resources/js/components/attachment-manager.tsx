@@ -11,6 +11,9 @@ interface Props {
     attachments: DocumentAttachment[];
     /** Look only: no adding or removing. */
     readOnly?: boolean;
+    /** Show the chosen file under the list, for use inside a pop-up. */
+    inlinePreview?: boolean;
+    initialFile?: number;
 }
 
 function formatSize(bytes: number): string {
@@ -24,19 +27,27 @@ function AttachmentIcon({ mimeType }: { mimeType: string }) {
     return <FileText className="size-5 text-red-500" />;
 }
 
-export default function AttachmentManager({ documentId, attachments, readOnly = false }: Props) {
+export default function AttachmentManager({ documentId, attachments, readOnly = false, inlinePreview = false, initialFile }: Props) {
     const [preview, setPreview] = useState<DocumentAttachment | null>(null);
     const [uploading, setUploading] = useState(false);
+    const [error, setError] = useState('');
+    const [chosen, setChosen] = useState<number | null>(initialFile ?? null);
     const fileRef = useRef<HTMLInputElement>(null);
+    // The newest file unless another was picked.
+    const shown = inlinePreview ? (attachments.find((att) => att.id === chosen) ?? attachments[attachments.length - 1]) : undefined;
 
     function upload(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
         if (!file) return;
         setUploading(true);
+        setError('');
         const form = new FormData();
         form.append('file', file);
         router.post(route('documents.attachments.store', documentId), form, {
             forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => setChosen(null),
+            onError: (errors) => setError(errors.file ?? ''),
             onFinish: () => {
                 setUploading(false);
                 if (fileRef.current) fileRef.current.value = '';
@@ -46,7 +57,7 @@ export default function AttachmentManager({ documentId, attachments, readOnly = 
 
     function remove(id: number) {
         if (!confirm('حذف هذا الملف؟')) return;
-        router.delete(route('documents.attachments.destroy', id));
+        router.delete(route('documents.attachments.destroy', id), { preserveScroll: true });
     }
 
     function previewUrl(att: DocumentAttachment) {
@@ -87,6 +98,12 @@ export default function AttachmentManager({ documentId, attachments, readOnly = 
                 )}
             </div>
 
+            {error && (
+                <p role="alert" className="text-destructive mb-2 text-sm">
+                    {error}
+                </p>
+            )}
+
             {attachments.length === 0 && readOnly ? (
                 <p className="text-muted-foreground py-2 text-center text-sm">لا توجد مرفقات</p>
             ) : attachments.length === 0 ? (
@@ -110,7 +127,7 @@ export default function AttachmentManager({ documentId, attachments, readOnly = 
                                 <p className="font-medium text-sm truncate">{att.original_name}</p>
                                 <p className="text-xs text-muted-foreground">{formatSize(att.size)}</p>
                             </div>
-                            <Button size="icon" variant="ghost" className="size-8" onClick={() => setPreview(att)}>
+                            <Button size="icon" variant="ghost" className="size-8" onClick={() => (inlinePreview ? setChosen(att.id) : setPreview(att))} title="معاينة">
                                 <Eye className="size-4" />
                             </Button>
                             {!readOnly && (
@@ -125,6 +142,16 @@ export default function AttachmentManager({ documentId, attachments, readOnly = 
                             )}
                         </div>
                     ))}
+                </div>
+            )}
+
+            {shown && (
+                <div className="bg-muted/20 mt-4 overflow-hidden rounded-lg border" data-testid="attachment-preview">
+                    {shown.mime_type.startsWith('image/') ? (
+                        <img src={previewUrl(shown)} alt={shown.original_name} className="mx-auto max-h-[55vh] w-full object-contain p-2" />
+                    ) : (
+                        <iframe src={previewUrl(shown)} title={shown.original_name} className="h-[55vh] w-full border-0" />
+                    )}
                 </div>
             )}
 

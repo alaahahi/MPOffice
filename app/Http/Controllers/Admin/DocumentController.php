@@ -13,7 +13,7 @@ class DocumentController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = Document::with(['user:id,name', 'attachments:id,document_id,original_name,mime_type'])
+        $query = Document::with(['user:id,name', 'attachments:id,document_id,original_name,mime_type,size'])
             ->latest();
 
         if ($request->filled('type')) {

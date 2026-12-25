@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 import { type Document, type DocumentAttachment } from '@/types';
-import { FileText, Phone } from 'lucide-react';
+import { FileText, Paperclip, Phone } from 'lucide-react';
 
 /** A picture of the file itself for images, a red PDF tile for the rest. */
 export function AttachmentThumb({ attachment, className }: { attachment: DocumentAttachment; className?: string }) {
@@ -26,24 +26,33 @@ export function AttachmentThumb({ attachment, className }: { attachment: Documen
     );
 }
 
-export function AttachmentCell({ document: doc }: { document: Document }) {
+/** The files at a glance, and the button that opens them in a pop-up to view or add to. */
+export function AttachmentCell({ document: doc, onOpen }: { document: Document; onOpen: (file?: number) => void }) {
     const attachments = doc.attachments ?? [];
-    if (attachments.length === 0) return <span className="text-muted-foreground">—</span>;
 
     return (
         <div className="flex items-center justify-center gap-1.5">
             {attachments.slice(0, 3).map((attachment) => (
-                <a
+                <button
                     key={attachment.id}
-                    href={route('documents.attachments.show', attachment.id)}
-                    target="_blank"
+                    type="button"
+                    onClick={() => onOpen(attachment.id)}
                     title={attachment.original_name}
                     className="transition-transform hover:scale-110"
                 >
                     <AttachmentThumb attachment={attachment} />
-                </a>
+                </button>
             ))}
             {attachments.length > 3 && <span className="text-muted-foreground text-xs">+{attachments.length - 3}</span>}
+            <button
+                type="button"
+                onClick={() => onOpen()}
+                title="إرفاق ملف"
+                aria-label="إرفاق ملف"
+                className="text-muted-foreground hover:border-primary hover:text-primary flex size-10 shrink-0 items-center justify-center rounded-lg border border-dashed transition-colors"
+            >
+                <Paperclip className="size-4" />
+            </button>
         </div>
     );
 }

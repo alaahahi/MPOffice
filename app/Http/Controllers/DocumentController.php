@@ -24,7 +24,7 @@ class DocumentController extends Controller
     {
         $documents = auth()->user()
             ->documents()
-            ->with('attachments:id,document_id,original_name,mime_type')
+            ->with('attachments:id,document_id,original_name,mime_type,size')
             ->search($request->input('search'))
             ->latest()
             ->paginate(15)
