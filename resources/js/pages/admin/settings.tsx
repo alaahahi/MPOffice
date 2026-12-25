@@ -1,3 +1,4 @@
+import SignatureImage from '@/components/signature-image';
 import AppLayout from '@/layouts/app-layout';
 import { type OfficeSetting } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
@@ -168,7 +169,7 @@ export default function AdminSettings({ settings }: { settings: OfficeSetting })
                         <div className="mt-6 flex items-center gap-6 border-t pt-5">
                             <div className="h-24 w-48 rounded-xl border-2 border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden bg-white shrink-0">
                                 {signaturePreview ? (
-                                    <img src={signaturePreview} alt="صورة اسم النائب" className="w-full h-full object-contain p-1" />
+                                    <SignatureImage src={signaturePreview} alt="صورة اسم النائب" gold={data.signature_gold !== '0'} className="w-full h-full object-contain p-1" />
                                 ) : (
                                     <span className="text-xs text-muted-foreground text-center px-2">يظهر الاسم كتابةً</span>
                                 )}
@@ -189,6 +190,15 @@ export default function AdminSettings({ settings }: { settings: OfficeSetting })
                                     اختياري: توقيع أو اسم النائب كصورة PNG، تظهر أسفل يسار الكتاب بدل الاسم المكتوب
                                 </p>
                                 {errors.signature && <p className="text-destructive text-xs">{errors.signature}</p>}
+                                <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                                    <input
+                                        type="checkbox"
+                                        className="size-4"
+                                        checked={data.signature_gold !== '0'}
+                                        onChange={(e) => setData('signature_gold', e.target.checked ? '1' : '0')}
+                                    />
+                                    اعرضها باللون الذهبي
+                                </label>
                             </div>
                         </div>
                     </Section>

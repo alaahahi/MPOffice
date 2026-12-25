@@ -108,6 +108,8 @@ export interface OfficeSetting {
     preprinted_paper?: string;
     logo_path?: string;
     signature_path?: string;
+    /** Gold unless '0': the name picture is painted gold as shown, the uploaded file stays as it is. */
+    signature_gold?: string;
     /** A picture of the whole blank office paper, used for the copy saved on the computer. */
     letterhead_path?: string;
     copy_presets?: string;

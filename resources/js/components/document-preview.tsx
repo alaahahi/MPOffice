@@ -2,6 +2,7 @@ import QrCode from '@/components/qr-code';
 import { letterParts } from '@/lib/letter';
 import { parseFormats, rebase, segments, type Formats } from '@/lib/rich-text';
 import { fillTemplate } from '@/lib/template';
+import SignatureImage from '@/components/signature-image';
 import { cn, paperDate } from '@/lib/utils';
 import { type Document, type OfficeSetting } from '@/types';
 
@@ -247,9 +248,10 @@ export default function DocumentPreview({ document: doc, settings, marginTop, sh
                 <div className={cn('text-center min-w-[180px]', preprinted && 'ms-auto me-12')} data-testid="doc-signature">
                     {settings.signature_path ? (
                         // An uploaded image stands in for the typed name.
-                        <img
+                        <SignatureImage
                             src={`/storage/${settings.signature_path}`}
                             alt={settings.mp_name_ar}
+                            gold={settings.signature_gold !== '0'}
                             className="mx-auto max-h-36 max-w-[240px] object-contain"
                         />
                     ) : (

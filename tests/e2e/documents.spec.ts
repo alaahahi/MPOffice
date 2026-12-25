@@ -223,6 +223,17 @@ test.describe('Documents — Letter layout', () => {
         const image = page.getByTestId('doc-signature').locator('img');
         // The test server keeps uploads outside public/storage, so only the address is checked here.
         await expect(image).toHaveAttribute('src', /^\/storage\/office\/.+\.png$/);
+        // Shown in gold unless that is switched off, on the letter and so on paper.
+        await expect(image).toHaveCSS('filter', /url/);
+        const gold = page.getByLabel('اعرضها باللون الذهبي');
+        for (const [wanted, filter] of [[false, /^none$/], [true, /url/]] as const) {
+            await page.goto('/admin/settings');
+            await gold.setChecked(wanted);
+            await save();
+            await page.goto('/documents/create');
+            await pickLetter(page);
+            await expect(image).toHaveCSS('filter', filter);
+        }
 
         await page.goto('/admin/settings');
         await page.getByRole('button', { name: 'إزالة الصورة' }).click();
