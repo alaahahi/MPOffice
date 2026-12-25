@@ -57,6 +57,36 @@ function Field({
     );
 }
 
+/** A field with the words printed before it, «إلى /» or «م /», which can be reworded or removed. */
+function PrefixedField({ prefixLabel, prefix, onPrefix, label, name, value, error, onChange, placeholder }: {
+    prefixLabel: string; prefix: string; onPrefix: (v: string) => void;
+    label: string; name: string; value: string; error?: string; onChange: (v: string) => void; placeholder?: string;
+}) {
+    return (
+        <div className="space-y-1.5">
+            <Label htmlFor={name}>{label}</Label>
+            <div className="flex gap-2">
+                <Input
+                    value={prefix}
+                    onChange={(e) => onPrefix(e.target.value)}
+                    aria-label={prefixLabel}
+                    title="امسحها لتختفي من الكتاب"
+                    placeholder="مخفية"
+                    className="w-20 shrink-0 text-center"
+                />
+                <Input
+                    id={name}
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                    placeholder={placeholder}
+                    className={error ? 'border-destructive' : ''}
+                />
+            </div>
+            {error && <p className="text-destructive text-xs">{error}</p>}
+        </div>
+    );
+}
+
 function CopiesField({ value, error, onChange, presets }: {
     value: string; error?: string; onChange: (v: string) => void; presets: string[];
 }) {
@@ -104,11 +134,15 @@ export default function DocumentForm({ type, data, errors, onChange, copyPresets
     const e = (key: string) => errors[`data.${key}`] || '';
     const set = (key: string) => (v: string) => onChange(key, v);
 
+    const addressee = (label: string, placeholder = '') => (
+        <PrefixedField prefixLabel="الكلمة قبل المرسَل إليه" prefix={f('to_prefix')} onPrefix={set('to_prefix')} label={label} name="to_title" value={f('to_title')} error={e('to_title')} onChange={set('to_title')} placeholder={placeholder} />
+    );
+
     const commonFields = (
         <>
-            <Field label="المرسَل إليه (المقام)" name="to_title" value={f('to_title')} error={e('to_title')} onChange={set('to_title')} placeholder="الأستاذ / الدكتور / السيد" />
+            {addressee('المرسَل إليه (المقام)', 'الأستاذ / الدكتور / السيد')}
             <Field label="اسم المستلم" name="to_name" value={f('to_name')} error={e('to_name')} onChange={set('to_name')} placeholder="اسم الشخص أو الجهة المُرسَل إليها" />
-            <Field label="الموضوع" name="subject" value={f('subject')} error={e('subject')} onChange={set('subject')} placeholder="موضوع الكتاب" />
+            <PrefixedField prefixLabel="الكلمة قبل الموضوع" prefix={f('subject_prefix')} onPrefix={set('subject_prefix')} label="الموضوع" name="subject" value={f('subject')} error={e('subject')} onChange={set('subject')} placeholder="موضوع الكتاب" />
             <Field label="التحية (اختياري)" name="greeting" value={f('greeting')} error={e('greeting')} onChange={set('greeting')} placeholder="بدون تحية" />
             <Field label="نص الرسالة" name="body" value={f('body')} error={e('body')} onChange={set('body')} multiline rows={6} placeholder="اكتب نص الرسالة هنا..." />
             <Field label="الختام (اختياري)" name="closing" value={f('closing')} error={e('closing')} onChange={set('closing')} placeholder="بدون ختام" />
@@ -175,7 +209,7 @@ export default function DocumentForm({ type, data, errors, onChange, copyPresets
                 <Field label="اسم الموصى به" name="person_name" value={f('person_name')} error={e('person_name')} onChange={set('person_name')} />
                 <Field label="المسمى الوظيفي" name="person_title" value={f('person_title')} error={e('person_title')} onChange={set('person_title')} />
             </div>
-            <Field label="المرسَل إليه" name="to_title" value={f('to_title')} error={e('to_title')} onChange={set('to_title')} />
+            {addressee('المرسَل إليه')}
             <Field label="نص التوصية" name="body" value={f('body')} error={e('body')} onChange={set('body')} multiline rows={6} />
         </div>
     );

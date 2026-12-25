@@ -1,6 +1,6 @@
 import { parseFormats, rebase } from '@/lib/rich-text';
 import { fillTemplate } from '@/lib/template';
-import { DEFAULT_GREETING } from '@/lib/utils';
+import { LETTER_DEFAULTS } from '@/lib/utils';
 
 type Data = Record<string, string>;
 
@@ -8,12 +8,15 @@ type Data = Record<string, string>;
 export function letterParts(data: Data): Record<string, string> {
     const d = data.template_id ? fillTemplate(data) : data;
 
+    // The usual wording for letters saved before it was editable; a cleared one stays away.
+    const usual = (key: 'greeting' | 'to_prefix' | 'subject_prefix') => (key in d ? d[key] : LETTER_DEFAULTS[key]) || '';
+    const line = (...words: string[]) => words.filter(Boolean).join(' ');
+
     return {
-        to: d.to_title || d.to_name ? `إلى / ${d.to_title || ''}` : '',
+        to: d.to_title || d.to_name ? line(usual('to_prefix'), d.to_title) : '',
         to_name: d.to_name ? `${d.to_name} المحترم` : '',
-        subject: d.subject ? `م / ${d.subject}` : '',
-        // Letters saved before the greeting was editable all had the usual one.
-        greeting: ('greeting' in d ? d.greeting : DEFAULT_GREETING) || '',
+        subject: d.subject ? line(usual('subject_prefix'), d.subject) : '',
+        greeting: usual('greeting'),
         body: d.body || '',
         closing: d.closing || '',
     };

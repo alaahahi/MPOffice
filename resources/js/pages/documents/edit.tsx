@@ -10,7 +10,7 @@ import DocumentPreview from '@/components/document-preview';
 import RichTextEditor from '@/components/rich-text-editor';
 import SaveAsTemplate from '@/components/save-as-template';
 import { keepFormats } from '@/lib/letter';
-import { DEFAULT_GREETING, letterDate } from '@/lib/utils';
+import { LETTER_DEFAULTS, letterDate } from '@/lib/utils';
 import AttachmentManager from '@/components/attachment-manager';
 import { Save, Eye, Lock } from 'lucide-react';
 
@@ -26,7 +26,10 @@ export default function DocumentEdit({ document: doc, settings, copyPresets = []
         data: {
             ...doc.data,
             date: doc.data && 'date' in doc.data ? (doc.data.date ?? '') : letterDate(new Date(doc.created_at)),
-            greeting: doc.data && 'greeting' in doc.data ? (doc.data.greeting ?? '') : DEFAULT_GREETING,
+            // A stored empty value was removed on purpose; a missing one is the usual wording.
+            greeting: doc.data && 'greeting' in doc.data ? (doc.data.greeting ?? '') : LETTER_DEFAULTS.greeting,
+            to_prefix: doc.data && 'to_prefix' in doc.data ? (doc.data.to_prefix ?? '') : LETTER_DEFAULTS.to_prefix,
+            subject_prefix: doc.data && 'subject_prefix' in doc.data ? (doc.data.subject_prefix ?? '') : LETTER_DEFAULTS.subject_prefix,
             closing: doc.data?.closing ?? '',
         } as Record<string, string>,
     });
@@ -81,7 +84,7 @@ export default function DocumentEdit({ document: doc, settings, copyPresets = []
                             <div className="space-y-1.5">
                                 <Label htmlFor="doc-date">التاريخ</Label>
                                 <Input
-                                    id="doc-date"
+                                    id="doc-date" dir="ltr" className="text-right"
                                     placeholder="يُكتب باليد"
                                     value={data.data?.date ?? ''}
                                     onChange={e => updateField('date', e.target.value)}

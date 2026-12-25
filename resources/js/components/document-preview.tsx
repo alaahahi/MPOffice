@@ -2,7 +2,7 @@ import QrCode from '@/components/qr-code';
 import { letterParts } from '@/lib/letter';
 import { parseFormats, rebase, segments, type Formats } from '@/lib/rich-text';
 import { fillTemplate } from '@/lib/template';
-import { cn } from '@/lib/utils';
+import { cn, paperDate } from '@/lib/utils';
 import { type Document, type OfficeSetting } from '@/types';
 
 interface Props {
@@ -91,7 +91,7 @@ function DocMeta({ doc }: { doc: Document }) {
                     العدد: <strong className="inline-block min-w-32">{doc.doc_number}</strong>
                 </div>
                 <div data-testid="doc-date">
-                    التاريخ: <span className="inline-block min-w-32">{date}</span>
+                    التاريخ: <span className="inline-block min-w-32">{paperDate(date ?? '')}</span>
                 </div>
             </div>
         </div>

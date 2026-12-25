@@ -339,3 +339,25 @@ test.describe('Documents — Pre-printed paper', () => {
         await setPreprinted(page, false);
     });
 });
+
+test('the date on the paper reads right to left, the year first', async ({ page }) => {
+    await startDraft(page, 'اتجاه التاريخ');
+    await page.locator('#doc-date').fill('2026/12/');
+
+    // Where each part landed on the line.
+    const at = await page.getByTestId('doc-date').locator('span').evaluate((span) => {
+        const text = span.firstChild as Text;
+        const left = (start: number) => {
+            const range = document.createRange();
+            range.setStart(text, start);
+            range.setEnd(text, start + 1);
+            return range.getBoundingClientRect().left;
+        };
+
+        return { year: left(text.data.indexOf('2026')), month: left(text.data.indexOf('12')), lastSlash: left(text.data.lastIndexOf('/')) };
+    });
+
+    expect(at.year).toBeGreaterThan(at.month);
+    expect(at.month).toBeGreaterThan(at.lastSlash);
+});
+

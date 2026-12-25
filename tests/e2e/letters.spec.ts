@@ -134,3 +134,27 @@ test('a file is attached and previewed in a pop-up from the list of documents', 
         await expect(popup).toHaveCount(0);
     }
 });
+
+test('the words before the addressee and the subject can be changed or removed', async ({ page }) => {
+    await startLetter(page, 'كتاب بدون إلى');
+    await page.getByPlaceholder('موضوع الكتاب').fill('نقل');
+    const to = page.locator('[data-part="to"]');
+    const subject = page.locator('[data-part="subject"]');
+    await expect(to).toHaveText('إلى / المديرية العامة');
+    await expect(subject).toHaveText('م / نقل');
+
+    await page.getByLabel('الكلمة قبل المرسَل إليه').fill('');
+    await page.getByLabel('الكلمة قبل الموضوع').fill('الموضوع:');
+    await expect(to).toHaveText('المديرية العامة');
+    await expect(subject).toHaveText('الموضوع: نقل');
+    await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
+    await page.waitForURL(/\/documents\/\d+$/);
+    await expect(to).toHaveText('المديرية العامة');
+    await expect(subject).toHaveText('الموضوع: نقل');
+
+    await page.goto(`${page.url()}/edit`);
+    await expect(page.getByLabel('الكلمة قبل المرسَل إليه')).toHaveValue('');
+    await page.getByLabel('الكلمة قبل الموضوع').fill('');
+    await expect(subject).toHaveText('نقل');
+});
+

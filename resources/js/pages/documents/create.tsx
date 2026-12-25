@@ -11,7 +11,7 @@ import DocumentPreview from '@/components/document-preview';
 import RichTextEditor from '@/components/rich-text-editor';
 import SaveAsTemplate from '@/components/save-as-template';
 import { keepFormats } from '@/lib/letter';
-import { DEFAULT_CLOSING, DEFAULT_GREETING, letterDate } from '@/lib/utils';
+import { LETTER_DEFAULTS, letterDate } from '@/lib/utils';
 import { ArrowLeft, Save, Eye, FileText, Lock, Clock, Trash2, Plus, Pencil } from 'lucide-react';
 import { clearDraft, discardDraft, formatDraftAge, loadDraft, onDraftDiscarded, saveDraft } from '@/hooks/use-draft';
 
@@ -134,8 +134,8 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
 
     function updateField(key: string, value: string) {
         const next = { ...data.data, [key]: value };
-        // The formatting is measured on the lines as shown, with the usual greeting and ending in them.
-        const formats = keepFormats({ greeting: DEFAULT_GREETING, closing: DEFAULT_CLOSING, ...next }).formats;
+        // The formatting is measured on the lines as shown, with the usual wording in them.
+        const formats = keepFormats({ ...LETTER_DEFAULTS, ...next }).formats;
         setData('data', key === 'formats' || formats === undefined ? next : { ...next, formats });
     }
 
@@ -146,7 +146,7 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
     const shownDate = data.data.date ?? letterDate();
     const isLetter = selectedType === 'كتاب_رسمي' || selectedType === 'كتاب_توصية';
     const shownData: Record<string, string> = {
-        ...(isLetter ? { greeting: DEFAULT_GREETING, closing: DEFAULT_CLOSING } : {}),
+        ...(isLetter ? LETTER_DEFAULTS : {}),
         ...data.data,
         date: shownDate,
     };
@@ -303,7 +303,7 @@ export default function DocumentCreate({ settings, copyPresets = [], nextDocNumb
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="doc-date">التاريخ</Label>
-                                <Input id="doc-date"
+                                <Input id="doc-date" dir="ltr" className="text-right"
                                     value={shownDate}
                                     onChange={e => updateField('date', e.target.value)}
                                     placeholder="يُكتب باليد"
