@@ -97,6 +97,8 @@ export default function DocumentPrint({
                         showHeader={showHeader}
                         fullPage
                         transparent={!!paper}
+                        // The saved copy is the whole letter; the setting is about what goes on paper.
+                        hideName={!fullCopy && settings.signature_print === '0'}
                     />
                 </div>
             </div>

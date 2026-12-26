@@ -26,7 +26,7 @@ class SettingsController extends Controller
             'mp_title_ar', 'mp_title_en',
             'committee_ar', 'committee_en',
             'phone', 'email', 'address',
-            'print_margin_top', 'preprinted_paper', 'signature_gold',
+            'print_margin_top', 'preprinted_paper', 'signature_gold', 'signature_print',
         ];
 
         // Check everything before saving anything.
@@ -35,6 +35,7 @@ class SettingsController extends Controller
             'print_margin_top' => 'nullable|integer|min:0|max:200',
             'preprinted_paper' => 'nullable|boolean',
             'signature_gold'   => 'nullable|boolean',
+            'signature_print'  => 'nullable|boolean',
             'logo'             => 'nullable|image|max:2048',
             'signature'        => 'nullable|image|mimes:png|max:2048',
             'letterhead'       => 'nullable|image|mimes:png,jpg,jpeg|max:5120',

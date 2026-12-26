@@ -15,6 +15,8 @@ interface Props {
     fullPage?: boolean;
     /** No white of its own, to lie over a picture of the paper. */
     transparent?: boolean;
+    /** Leaves the MP's name out, keeping its place. */
+    hideName?: boolean;
 }
 
 /** One line or block of the letter, with whatever formatting was given to it. */
@@ -110,7 +112,7 @@ function Footer({ settings }: { settings: OfficeSetting }) {
     );
 }
 
-export default function DocumentPreview({ document: doc, settings, marginTop, showHeader = true, fullPage = false, transparent = false }: Props) {
+export default function DocumentPreview({ document: doc, settings, marginTop, showHeader = true, fullPage = false, transparent = false, hideName = false }: Props) {
     const d = doc.data?.template_id ? fillTemplate(doc.data) : doc.data || {};
     const preprinted = settings.preprinted_paper === '1';
     const letterhead = showHeader && !preprinted;
@@ -245,7 +247,7 @@ export default function DocumentPreview({ document: doc, settings, marginTop, sh
                         الختم
                     </div>
                 )}
-                <div className={cn('text-center min-w-[180px]', preprinted && 'ms-auto me-12')} data-testid="doc-signature">
+                <div className={cn('text-center min-w-[180px]', preprinted && 'ms-auto me-12', hideName && 'invisible')} data-testid="doc-signature">
                     {settings.signature_path ? (
                         // An uploaded image stands in for the typed name.
                         <SignatureImage

@@ -199,6 +199,15 @@ export default function AdminSettings({ settings }: { settings: OfficeSetting })
                                     />
                                     اعرضها باللون الذهبي
                                 </label>
+                                <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                                    <input
+                                        type="checkbox"
+                                        className="size-4"
+                                        checked={data.signature_print !== '0'}
+                                        onChange={(e) => setData('signature_print', e.target.checked ? '1' : '0')}
+                                    />
+                                    اطبع اسم النائب على الورق
+                                </label>
                             </div>
                         </div>
                     </Section>

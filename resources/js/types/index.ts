@@ -110,6 +110,8 @@ export interface OfficeSetting {
     signature_path?: string;
     /** Gold unless '0': the name picture is painted gold as shown, the uploaded file stays as it is. */
     signature_gold?: string;
+    /** '0' to leave the name's place empty on paper, for signing by hand or paper that carries it. */
+    signature_print?: string;
     /** A picture of the whole blank office paper, used for the copy saved on the computer. */
     letterhead_path?: string;
     copy_presets?: string;

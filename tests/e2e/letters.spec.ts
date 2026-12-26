@@ -158,3 +158,31 @@ test('the words before the addressee and the subject can be changed or removed',
     await expect(subject).toHaveText('نقل');
 });
 
+test('the name of the MP can be left off the printed paper', async ({ page }) => {
+    const setPrinted = async (printed: boolean) => {
+        await page.goto('/admin/settings');
+        await page.getByLabel('اطبع اسم النائب على الورق').setChecked(printed);
+        await page.getByRole('button', { name: 'حفظ الإعدادات' }).first().click();
+        await expect(page.getByText('تم الحفظ بنجاح').first()).toBeVisible();
+    };
+
+    await startLetter(page, 'كتاب بلا اسم');
+    await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
+    await page.waitForURL(/\/documents\/\d+$/);
+    const letter = page.url();
+    const name = page.getByTestId('doc-signature');
+
+    await setPrinted(false);
+    await page.goto(`${letter}/print`);
+    await expect(name).toBeHidden();
+    // The screen and the saved copy still carry it.
+    await page.goto(`${letter}/print?copy=1`);
+    await expect(name).toBeVisible();
+    await page.goto(letter);
+    await expect(name).toBeVisible();
+
+    await setPrinted(true);
+    await page.goto(`${letter}/print`);
+    await expect(name).toBeVisible();
+});
+
